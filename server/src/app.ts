@@ -79,7 +79,7 @@ if (
   const port = Number(process.env.PORT || 3001);
   const server = app.listen(port, "127.0.0.1", () =>
     console.log(
-      `HIVE DORM API: http://127.0.0.1:${port} · Node ${process.versions.node}`,
+      `Этаж API: http://127.0.0.1:${port} · Node ${process.versions.node}`,
     ),
   );
   tick(store);

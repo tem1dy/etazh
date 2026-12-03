@@ -25,6 +25,7 @@ import {
   pump,
   sessionMinutes,
 } from "../services/operations.ts";
+import { restroomSearch, startRestroom } from "../services/restrooms.ts";
 import { analytics, type Filters } from "../services/analytics.ts";
 
 const text = z.string().trim().min(1).max(2000);
@@ -40,7 +41,7 @@ const staff = ["COMMANDANT", "ADMIN"];
 const managers = ["COMMANDANT", "FLOOR_REP"];
 const choreRows = (s: Store) =>
   s.all(
-    "SELECT c.*,t.name type_name,s.room_id FROM chores c JOIN chore_types t ON t.id=c.type_id LEFT JOIN students s ON s.id=c.student_id ORDER BY c.due_at DESC,c.id",
+    "SELECT c.*,t.name type_name,s.room_id,u.username approver_name FROM chores c JOIN chore_types t ON t.id=c.type_id LEFT JOIN students s ON s.id=c.student_id LEFT JOIN users u ON u.id=c.approved_by ORDER BY c.due_at DESC,c.id",
   );
 
 export function api(s: Store) {
@@ -138,6 +139,195 @@ export function api(s: Store) {
   });
   api.get("/auth/me", (req, res) => {
     res.json(account(req.user));
+  });
+  api.get("/floors", (req, res) =>
+    res.json(
+      s
+        .all(
+          "SELECT f.*,d.name dormitory_name,d.is_demo FROM floors f JOIN dormitories d ON d.id=f.dormitory_id ORDER BY f.dormitory_id,f.number",
+        )
+        .filter(
+          (f) =>
+            req.user.role !== "FLOOR_REP" || f.id === req.user.assigned_floor,
+        ),
+    ),
+  );
+  api.get("/restrooms/available", (req, res) =>
+    res.json(restroomSearch(s, req.user)),
+  );
+  api.post("/restrooms/:id/start", (req, res) =>
+    res.status(201).json(startRestroom(s, req.user, String(req.params.id))),
+  );
+  api.post("/restrooms/assistance", (req, res) => {
+    z.object({}).strict().parse(req.body);
+    if (!req.user.student_id) fail(403, "Только для жителей");
+    res.status(201).json(
+      s.tx(() => {
+        const student = requireRow(
+          s.get("SELECT * FROM students WHERE id=?", req.user.student_id),
+        );
+        if (
+          s.get(
+            "SELECT id FROM assistance_requests WHERE student_id=? AND state='OPEN'",
+            student.id,
+          )
+        )
+          fail(409, "Просьба о помощи уже отправлена");
+        const aid = id();
+        s.run(
+          "INSERT INTO assistance_requests(id,student_id,floor_id,created_at) VALUES(?,?,?,?)",
+          aid,
+          student.id,
+          student.floor_id,
+          now(),
+        );
+        for (const u of s.all(
+          "SELECT id,role FROM users WHERE disabled=0 AND (role='COMMANDANT' OR (role='FLOOR_REP' AND assigned_floor=?))",
+          student.floor_id,
+        ))
+          s.run(
+            "INSERT INTO notifications VALUES(?,?,?,?,?,?,NULL)",
+            id(),
+            u.id,
+            "Нужна помощь",
+            `${student.id} просит помочь найти доступный туалет.`,
+            u.role === "COMMANDANT" ? "/commandant" : "/floor",
+            now(),
+          );
+        s.audit(req.user.id, "RESTROOM_ASSISTANCE", "assistance", aid, {});
+        return { id: aid };
+      }),
+    );
+  });
+  api.get("/assistance", roles(...managers), (req, res) =>
+    res.json(
+      s
+        .all("SELECT * FROM assistance_requests ORDER BY created_at DESC")
+        .filter(
+          (a) =>
+            req.user.role === "COMMANDANT" ||
+            a.floor_id === req.user.assigned_floor,
+        ),
+    ),
+  );
+  api.post("/assistance/:id/resolve", roles(...managers), (req, res) => {
+    res.json(
+      s.tx(() => {
+        const a = requireRow(
+          s.get("SELECT * FROM assistance_requests WHERE id=?", req.params.id),
+        );
+        requireFloor(req.user, a.floor_id);
+        if (a.state !== "OPEN") fail(409, "Просьба уже закрыта");
+        s.run(
+          "UPDATE assistance_requests SET state='RESOLVED',resolved_at=?,resolved_by=? WHERE id=?",
+          now(),
+          req.user.id,
+          a.id,
+        );
+        s.audit(req.user.id, "ASSISTANCE_RESOLVE", "assistance", a.id, {});
+        s.notifyStudent(
+          a.student_id,
+          "Просьба обработана",
+          "Сотрудник обработал вашу просьбу о помощи.",
+          "/queues",
+        );
+        return { ok: true };
+      }),
+    );
+  });
+  api.get("/duty-reviews", roles(...managers), (req, res) =>
+    res.json(
+      s
+        .all(
+          "SELECT r.*,u.username reviewer_name,c.type_id,t.name type_name,p.amount,CASE WHEN r.decision='APPROVED' AND c.status='COMPLETED' AND c.approved_by=r.reviewer_id AND NOT EXISTS(SELECT 1 FROM point_transactions fix WHERE fix.correction_of=r.point_transaction_id) THEN 1 ELSE 0 END can_revoke FROM duty_reviews r JOIN users u ON u.id=r.reviewer_id JOIN chores c ON c.id=r.duty_id JOIN chore_types t ON t.id=c.type_id LEFT JOIN point_transactions p ON p.id=r.point_transaction_id ORDER BY r.created_at DESC,r.rowid DESC",
+        )
+        .filter(
+          (r) =>
+            req.user.role === "COMMANDANT" ||
+            r.floor_id === req.user.assigned_floor,
+        ),
+    ),
+  );
+  api.post("/duty-reviews/:id/revoke", roles("COMMANDANT"), (req, res) => {
+    const body = z.object({ reason }).parse(req.body);
+    res.json(
+      s.tx(() => {
+        const review = requireRow(
+          s.get(
+            "SELECT * FROM duty_reviews WHERE id=? AND decision='APPROVED'",
+            req.params.id,
+          ),
+        );
+        const chore = requireRow(
+          s.get("SELECT * FROM chores WHERE id=?", review.duty_id),
+        );
+        if (
+          chore.status !== "COMPLETED" ||
+          chore.approved_by !== review.reviewer_id ||
+          s.get(
+            "SELECT 1 FROM duty_reviews WHERE duty_id=? AND decision='REVOKED' AND rowid>(SELECT rowid FROM duty_reviews WHERE id=?)",
+            chore.id,
+            review.id,
+          )
+        )
+          fail(409, "Это решение уже отменено или заменено");
+        const point = requireRow(
+          s.get(
+            "SELECT * FROM point_transactions WHERE id=?",
+            review.point_transaction_id,
+          ),
+        );
+        if (
+          s.get(
+            "SELECT 1 FROM point_transactions WHERE correction_of=?",
+            point.id,
+          )
+        )
+          fail(409, "Начисление уже скорректировано");
+        const pid = id();
+        s.run(
+          "INSERT INTO point_transactions(id,student_id,amount,reason,duty_id,created_at,actor_id,unique_key,correction_of) VALUES(?,?,?,?,?,?,?,?,?)",
+          pid,
+          chore.student_id,
+          -point.amount,
+          body.reason,
+          chore.id,
+          now(),
+          req.user.id,
+          "correction-" + point.id,
+          point.id,
+        );
+        s.run(
+          "UPDATE chores SET status='REJECTED',approved_at=NULL,approved_by=NULL,approved_role=NULL,rejection_reason=? WHERE id=?",
+          body.reason,
+          chore.id,
+        );
+        s.run(
+          "INSERT INTO duty_reviews VALUES(?,?,?,?,?,?,'REVOKED',?,?,?)",
+          id(),
+          chore.id,
+          chore.student_id,
+          chore.floor_id,
+          req.user.id,
+          req.user.role,
+          body.reason,
+          pid,
+          now(),
+        );
+        s.audit(req.user.id, "DUTY_APPROVAL_REVOKED", "chore", chore.id, {
+          review_id: review.id,
+          reason: body.reason,
+          point_transaction_id: pid,
+        });
+        s.notifyStudent(
+          chore.student_id,
+          "Решение по дежурству исправлено",
+          body.reason,
+          "/chores",
+        );
+        return { ok: true };
+      }),
+    );
   });
   api.get("/zones", (req, res) => res.json(zones(s, req.user)));
   api.get("/zones/:id/queue", (req, res) => {
@@ -273,10 +463,11 @@ export function api(s: Store) {
         .all(
           "SELECT r.*,z.name zone_name,z.floor_id FROM reservations r JOIN zones z ON z.id=r.zone_id ORDER BY starts_at",
         )
-        .filter(
-          (r) =>
-            req.user.role==='FLOOR_REP' ? r.floor_id===req.user.assigned_floor :
-            staff.includes(req.user.role) || r.student_id === req.user.student_id,
+        .filter((r) =>
+          req.user.role === "FLOOR_REP"
+            ? r.floor_id === req.user.assigned_floor
+            : staff.includes(req.user.role) ||
+              r.student_id === req.user.student_id,
         ),
     ),
   );
@@ -403,8 +594,15 @@ export function api(s: Store) {
             s.get("SELECT * FROM chores WHERE id=?", req.params.id),
           );
           if (["approve", "reject"].includes(action)) {
-            if (req.user.role !== "COMMANDANT")
-              fail(403, "Только комендант может проверять дежурства");
+            if (!["COMMANDANT", "FLOOR_REP"].includes(req.user.role))
+              fail(403, "Недостаточно прав для проверки");
+            requireFloor(req.user, c.floor_id);
+            if (
+              req.user.role === "FLOOR_REP" &&
+              s.get("SELECT floor_id FROM students WHERE id=?", c.student_id)
+                ?.floor_id !== req.user.assigned_floor
+            )
+              fail(403, "Студент не относится к вашему этажу");
             if (c.student_id === req.user.student_id)
               fail(403, "Нельзя проверять своё задание");
           } else if (!req.user.student_id)
@@ -493,23 +691,38 @@ export function api(s: Store) {
                 fail(409, "Месячный лимит дополнительных PTS исчерпан");
             }
             s.run(
-              "UPDATE chores SET status='COMPLETED',completed_at=submitted_at,approved_at=?,approved_by=? WHERE id=?",
+              "UPDATE chores SET status='COMPLETED',completed_at=submitted_at,approved_at=?,approved_by=?,approved_role=? WHERE id=?",
               now(),
               req.user.id,
+              req.user.role,
               c.id,
             );
-            s.award(
-              c.student_id,
-              rule,
-              `completion-${c.id}`,
+            const revoked = s.get(
+              "SELECT id FROM duty_reviews WHERE duty_id=? AND decision='REVOKED' ORDER BY rowid DESC LIMIT 1",
               c.id,
-              null,
+            );
+            const awardKey = revoked
+              ? `completion-${c.id}-after-${revoked.id}`
+              : `completion-${c.id}`;
+            s.award(c.student_id, rule, awardKey, c.id, null, req.user.id);
+            s.run(
+              "INSERT INTO duty_reviews VALUES(?,?,?,?,?,?,'APPROVED',NULL,?,?)",
+              id(),
+              c.id,
+              c.student_id,
+              c.floor_id,
               req.user.id,
+              req.user.role,
+              s.get(
+                "SELECT id FROM point_transactions WHERE unique_key=?",
+                awardKey,
+              )!.id,
+              now(),
             );
             s.notifyStudent(
               c.student_id,
               "Дежурство принято",
-              "Работа подтверждена комендантом. PTS начислены.",
+              "Работа подтверждена. PTS начислены.",
               "/chores",
             );
           } else if (action === "reject") {
@@ -519,6 +732,17 @@ export function api(s: Store) {
               "UPDATE chores SET status='REJECTED',rejection_reason=? WHERE id=?",
               body.reason,
               c.id,
+            );
+            s.run(
+              "INSERT INTO duty_reviews VALUES(?,?,?,?,?,?,'REJECTED',?,NULL,?)",
+              id(),
+              c.id,
+              c.student_id,
+              c.floor_id,
+              req.user.id,
+              req.user.role,
+              body.reason,
+              now(),
             );
             s.notifyStudent(
               c.student_id,
@@ -634,8 +858,10 @@ export function api(s: Store) {
             .string()
             .regex(/^\d{4}-\d{2}-\d{2}$/)
             .optional(),
-          floor: z.coerce.number().int().min(1).max(4).optional(),
-          zone_type: z.enum(["kitchen", "shower"]).optional(),
+          floor: z.coerce.number().int().positive().optional(),
+          zone_type: z.enum(["kitchen", "shower", "restroom"]).optional(),
+          weekday: z.coerce.number().int().min(0).max(6).optional(),
+          aggregation: z.enum(["total", "average"]).optional(),
           zone: key.optional(),
           duty_type: key.optional(),
           duty_status: z
@@ -1031,6 +1257,8 @@ export function api(s: Store) {
             z.object({
               key: z.enum([
                 "shower_minutes",
+                "restroom_minutes",
+                "occupancy_report_minutes",
                 "kitchen_minutes",
                 "confirmation_minutes",
                 "extra_points_monthly_limit",
@@ -1069,6 +1297,42 @@ export function api(s: Store) {
       s.audit(req.user.id, "SETTINGS_UPDATE", "settings", null, body);
     });
     res.json({ ok: true });
+  });
+  api.post("/admin/floors", roles("ADMIN"), (req, res) => {
+    const body = z
+      .object({
+        dormitory_id: key,
+        number: z.number().int().min(1).max(50),
+        reason,
+      })
+      .parse(req.body);
+    res.status(201).json(
+      s.tx(() => {
+        requireRow(
+          s.get("SELECT id FROM dormitories WHERE id=?", body.dormitory_id),
+        );
+        const result = s.run(
+          "INSERT INTO floors(dormitory_id,number) VALUES(?,?)",
+          body.dormitory_id,
+          body.number,
+        );
+        const fid = Number(result.lastInsertRowid);
+        for (const [type, label] of [
+          ["kitchen", "Кухня"],
+          ["shower", "Душевая"],
+          ["restroom", "Туалет"],
+        ])
+          s.run(
+            "INSERT INTO zones(id,floor_id,type,name,state,source) VALUES(?,?,?,?,'UNKNOWN','application')",
+            `${type}_${fid}`,
+            fid,
+            type,
+            `${label} · ${body.number} этаж`,
+          );
+        s.audit(req.user.id, "FLOOR_CREATE", "floor", String(fid), body);
+        return { id: fid };
+      }),
+    );
   });
   api.get("/admin/dormitories", roles("ADMIN"), (_req, res) =>
     res.json({

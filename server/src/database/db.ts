@@ -22,13 +22,25 @@ export class Store {
       .filter((f) => /^\d+.*\.sql$/.test(f))
       .sort()) {
       const version = Number(file.split("_")[0]);
-      if (!this.get("SELECT version FROM migrations WHERE version=?", version))
-        this.tx(() => {
-          this.db.exec(
-            readFileSync(new URL("./" + file, import.meta.url), "utf8"),
-          );
-          this.run("INSERT INTO migrations VALUES(?,?)", version, now());
-        });
+      if (
+        !this.get("SELECT version FROM migrations WHERE version=?", version)
+      ) {
+        // SQLite table rebuilds require foreign keys to be disabled outside BEGIN.
+        const rebuild = version === 4;
+        if (rebuild) this.db.exec("PRAGMA foreign_keys=OFF");
+        try {
+          this.tx(() => {
+            this.db.exec(
+              readFileSync(new URL("./" + file, import.meta.url), "utf8"),
+            );
+            this.run("INSERT INTO migrations VALUES(?,?)", version, now());
+            if (this.all("PRAGMA foreign_key_check").length)
+              throw new Error("Migration failed foreign-key validation");
+          });
+        } finally {
+          if (rebuild) this.db.exec("PRAGMA foreign_keys=ON");
+        }
+      }
     }
   }
   run(sql: string, ...args: any[]) {

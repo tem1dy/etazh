@@ -1,1 +1,6 @@
-{"name":"@hive/server","version":"1.0.0","private":true,"type":"module"}
+{
+  "name": "@etazh/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module"
+}

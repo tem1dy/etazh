@@ -90,6 +90,13 @@ export function seed(store: Store, sourceDir = "data/source", demo = true) {
         "sstu-1",
         floor,
       );
+    for (const floor of store.all("SELECT id,number FROM floors"))
+      store.run(
+        "INSERT OR IGNORE INTO zones(id,floor_id,type,name,capacity,state,source) VALUES(?,?,'restroom',?,1,'UNKNOWN','application')",
+        `restroom_${floor.id}`,
+        floor.id,
+        `Туалет · ${floor.number} этаж`,
+      );
     for (const [key, value] of Object.entries({
       shower_minutes: 15,
       kitchen_minutes: 20,
@@ -290,7 +297,7 @@ export function seed(store: Store, sourceDir = "data/source", demo = true) {
           "INSERT INTO notifications VALUES(?,?,?,?,?,?,NULL)",
           "demo-welcome",
           "user-S002",
-          "Добро пожаловать в HIVE DORM",
+          "Добро пожаловать в Этаж",
           "Очереди, дежурства и ваш PTS теперь в одном месте.",
           "/dashboard",
           now(),

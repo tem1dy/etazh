@@ -1,0 +1,64 @@
+{
+  "users": {
+    "before": 74,
+    "after": 74,
+    "all_previous_rows_unchanged": true
+  },
+  "students": {
+    "before": 72,
+    "after": 72,
+    "all_previous_rows_unchanged": true
+  },
+  "access_logs": {
+    "before": 776,
+    "after": 776,
+    "all_previous_rows_unchanged": true
+  },
+  "chores": {
+    "before": 523,
+    "after": 523,
+    "all_previous_rows_unchanged": true
+  },
+  "point_transactions": {
+    "before": 570,
+    "after": 570,
+    "all_previous_rows_unchanged": true
+  },
+  "point_rules": {
+    "before": 6,
+    "after": 6,
+    "all_previous_rows_unchanged": true
+  },
+  "rooms": {
+    "before": 36,
+    "after": 36,
+    "all_previous_rows_unchanged": true
+  },
+  "floors": {
+    "before": 4,
+    "after": 4,
+    "all_previous_rows_unchanged": true
+  },
+  "dormitories": {
+    "before": 2,
+    "after": 2,
+    "all_previous_rows_unchanged": true
+  },
+  "foreign_key_check": [],
+  "migrations": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "source_zone_ids_retained": true,
+  "point_total_before": 5110,
+  "point_total_after": 5110,
+  "source_archive_byte_match": {
+    "access_logs.csv": true,
+    "chores_schedule.csv": true,
+    "README.txt": true,
+    "students.csv": true
+  }
+}

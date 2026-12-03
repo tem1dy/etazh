@@ -10,9 +10,13 @@ export type Filters = {
   duty_type?: string;
   duty_status?: string;
   source?: string;
+  weekday?: number;
+  aggregation?: "total" | "average";
 };
 export function analytics(s: Store, filters: Filters) {
   const source = filters.source || "historical";
+  const weekday = (date: string) =>
+    (new Date(date.slice(0, 10) + "T12:00:00+04:00").getUTCDay() + 6) % 7;
   const visits = s
     .all(
       "SELECT a.*,z.type zone_type,z.name zone_name FROM access_logs a JOIN zones z ON z.id=a.zone_id WHERE a.source=?",
@@ -24,7 +28,9 @@ export function analytics(s: Store, filters: Filters) {
         (!filters.to || v.local_datetime.slice(0, 10) <= filters.to) &&
         (!filters.floor || v.floor_id === filters.floor) &&
         (!filters.zone_type || v.zone_type === filters.zone_type) &&
-        (!filters.zone || v.zone_id === filters.zone),
+        (!filters.zone || v.zone_id === filters.zone) &&
+        (filters.weekday === undefined ||
+          weekday(v.local_datetime) === filters.weekday),
     );
   const duties = s
     .all(
@@ -65,14 +71,17 @@ export function analytics(s: Store, filters: Filters) {
       (v) =>
         +v.local_datetime.slice(11, 13) === hour && v.zone_type === "kitchen",
     ).length,
+    restroom: visits.filter(
+      (v) =>
+        +v.local_datetime.slice(11, 13) === hour && v.zone_type === "restroom",
+    ).length,
     shower: visits.filter(
       (v) =>
         +v.local_datetime.slice(11, 13) === hour && v.zone_type === "shower",
     ).length,
   }));
   const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-  const weekday = (date: string) =>
-    (new Date(date.slice(0, 10) + "T12:00:00+04:00").getUTCDay() + 6) % 7;
+
   const heatmap = weekdays.map((day, index) => ({
     day,
     cells: Array.from({ length: 24 }, (_, hour) => ({
@@ -113,14 +122,25 @@ export function analytics(s: Store, filters: Filters) {
     workloads.reduce((sum, w) => sum + (w.assigned - mean) ** 2, 0) /
       (workloads.length || 1),
   );
-  const floors = [1, 2, 3, 4]
-    .filter((f) => !filters.floor || f === filters.floor)
-    .map((f) => {
+  const floors = s
+    .all("SELECT * FROM floors ORDER BY number,id")
+    .filter((floor) => !filters.floor || floor.id === filters.floor)
+    .map((floor) => {
+      const f = floor.id;
       const residents = students.filter((st) => st.floor_id === f).length;
       const assigned = duties.filter((c) => c.floor_id === f).length;
       return {
         floor: f,
-        name: `${f} этаж`,
+        name: `${floor.number} этаж`,
+        kitchen: visits.filter(
+          (v) => v.floor_id === f && v.zone_type === "kitchen",
+        ).length,
+        shower: visits.filter(
+          (v) => v.floor_id === f && v.zone_type === "shower",
+        ).length,
+        restroom: visits.filter(
+          (v) => v.floor_id === f && v.zone_type === "restroom",
+        ).length,
         residents,
         assigned,
         per_student: residents ? +(assigned / residents).toFixed(2) : 0,
@@ -162,11 +182,63 @@ export function analytics(s: Store, filters: Filters) {
         (!filters.floor ||
           s.get("SELECT floor_id FROM zones WHERE id=?", u.zone_id)!
             .floor_id === filters.floor) &&
-        (!filters.from || u.started_at.slice(0, 10) >= filters.from) &&
-        (!filters.to || u.started_at.slice(0, 10) <= filters.to),
+        (!filters.zone || u.zone_id === filters.zone) &&
+        (!filters.zone_type ||
+          s.get("SELECT type FROM zones WHERE id=?", u.zone_id)?.type ===
+            filters.zone_type) &&
+        (filters.weekday === undefined ||
+          weekday(
+            new Date(u.started_at).toLocaleDateString("sv-SE", {
+              timeZone: "Europe/Saratov",
+            }),
+          ) === filters.weekday) &&
+        (!filters.from ||
+          new Date(u.started_at).toLocaleDateString("sv-SE", {
+            timeZone: "Europe/Saratov",
+          }) >= filters.from) &&
+        (!filters.to ||
+          new Date(u.started_at).toLocaleDateString("sv-SE", {
+            timeZone: "Europe/Saratov",
+          }) <= filters.to),
     );
+  const periodFrom = filters.from || samples.first?.slice(0, 10),
+    periodTo = filters.to || samples.last?.slice(0, 10);
+  let coveredDays = 0;
+  if (periodFrom && periodTo) {
+    for (
+      let t = Date.parse(periodFrom + "T12:00:00Z");
+      t <= Date.parse(periodTo + "T12:00:00Z");
+      t += 86400000
+    ) {
+      const day = new Date(t).toISOString().slice(0, 10);
+      if (filters.weekday === undefined || weekday(day) === filters.weekday)
+        coveredDays++;
+    }
+  }
+  const divisor =
+    filters.aggregation === "average" ? Math.max(1, coveredDays) : 1;
+  const attendance = hourly.map((h) => ({
+    ...h,
+    kitchen: +(h.kitchen / divisor).toFixed(2),
+    shower: +(h.shower / divisor).toFixed(2),
+    restroom: +(h.restroom / divisor).toFixed(2),
+    total: +((h.kitchen + h.shower + h.restroom) / divisor).toFixed(2),
+  }));
+  const counts = hourly.map((h) => ({
+    hour: h.hour,
+    label: h.label,
+    value: h.kitchen + h.shower + h.restroom,
+  }));
+  const peaks = counts
+    .filter((h) => h.value > 0)
+    .sort((a, b) => b.value - a.value || a.hour - b.hour)
+    .slice(0, 2);
   return {
     source,
+    attendance,
+    aggregation: filters.aggregation || "total",
+    covered_days: coveredDays,
+    peak_hours: visits.length ? peaks : [],
     period: {
       from: filters.from || samples.first?.slice(0, 10) || null,
       to: filters.to || samples.last?.slice(0, 10) || null,
@@ -176,6 +248,7 @@ export function analytics(s: Store, filters: Filters) {
       visits: visits.length,
       kitchen: visits.filter((v) => v.zone_type === "kitchen").length,
       shower: visits.filter((v) => v.zone_type === "shower").length,
+      restroom: visits.filter((v) => v.zone_type === "restroom").length,
       duties: duties.length,
       completed: duties.filter((c) => c.status === "COMPLETED").length,
       overdue: duties.filter((c) => c.status === "OVERDUE").length,
@@ -203,7 +276,7 @@ export function analytics(s: Store, filters: Filters) {
           .map((h) => ({
             hour: h.hour,
             label: h.label,
-            value: h.kitchen + h.shower,
+            value: h.kitchen + h.shower + h.restroom,
           }))
           .sort((a, b) => a.value - b.value || a.hour - b.hour)
           .slice(0, 3)

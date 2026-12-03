@@ -216,12 +216,18 @@ export function tick(s: Store) {
       );
     }
     s.run("DELETE FROM sessions WHERE expires_at<=?", timestamp);
+    s.run(
+      "UPDATE zones SET state='UNKNOWN' WHERE type='restroom' AND state='AVAILABLE' AND observed_at IS NOT NULL AND observed_at<? AND NOT EXISTS(SELECT 1 FROM usage_sessions u WHERE u.zone_id=zones.id AND u.finished_at IS NULL) AND NOT EXISTS(SELECT 1 FROM queue_entries q WHERE q.zone_id=zones.id AND q.state IN ('CALLED','CONFIRMED','IN_PROGRESS'))",
+      new Date(
+        Date.now() - s.setting("occupancy_report_minutes") * 60000,
+      ).toISOString(),
+    );
     for (const zone of s.all("SELECT id FROM zones")) pump(s, zone.id);
   });
 }
 export function zones(s: Store, user: Row): Row[] {
   const rows = s.all(
-    "SELECT z.*,f.number floor FROM zones z JOIN floors f ON f.id=z.floor_id ORDER BY z.floor_id,z.type",
+    "SELECT z.*,f.number floor,f.dormitory_id FROM zones z JOIN floors f ON f.id=z.floor_id ORDER BY z.floor_id,z.type",
   );
   return rows
     .filter(
@@ -258,9 +264,37 @@ export function zones(s: Store, user: Row): Row[] {
           zone.state === "AVAILABLE" && sessions.length >= zone.capacity
             ? "OCCUPIED"
             : zone.state,
+        available_capacity: ["UNKNOWN", "MAINTENANCE"].includes(zone.state)
+          ? null
+          : Math.max(
+              0,
+              zone.capacity -
+                sessions.length -
+                queue.filter((e) => ["CALLED", "CONFIRMED"].includes(e.state))
+                  .length,
+            ),
+        occupied_capacity: zone.state === "UNKNOWN" ? null : sessions.length,
         occupancy: sessions.length,
         waiting: queue.filter((e) => e.state !== "IN_PROGRESS").length,
-        estimate_minutes: wait,
+        estimate_minutes: ["UNKNOWN", "MAINTENANCE"].includes(zone.state)
+          ? null
+          : sessions.some((u) => Date.parse(u.expected_end) <= Date.now())
+            ? null
+            : Math.max(
+                wait,
+                sessions.length >= zone.capacity
+                  ? Math.max(
+                      1,
+                      Math.ceil(
+                        (Math.min(
+                          ...sessions.map((u) => Date.parse(u.expected_end)),
+                        ) -
+                          Date.now()) /
+                          60000,
+                      ),
+                    )
+                  : 0,
+              ),
         my_entry: my
           ? { ...my, position, people_ahead: Math.max(0, (position || 1) - 1) }
           : null,
@@ -284,7 +318,7 @@ export function joinQueue(
   if (!student) fail(403, "Нужна учётная запись студента");
   return s.tx(() => {
     const zone = requireRow(s.get("SELECT * FROM zones WHERE id=?", zoneId));
-    requireFloor(user,zone.floor_id);
+    requireFloor(user, zone.floor_id);
     if (student !== user.student_id) {
       if (!canOperate(user, zone.floor_id))
         fail(403, "Нет прав на управление этой зоной");
@@ -332,7 +366,12 @@ export function queueAction(
         entryId,
       ),
     );
-    requireFloor(user,entry.floor_id);
+    if (!(
+      entry.student_id === user.student_id &&
+      s.get("SELECT type FROM zones WHERE id=?", entry.zone_id)?.type ===
+        "restroom"
+    ))
+      requireFloor(user, entry.floor_id);
     const own = entry.student_id === user.student_id;
     if (!own && (!canOperate(user, entry.floor_id) || !reason?.trim()))
       fail(403, "Укажите причину и проверьте права на зону");
@@ -408,6 +447,16 @@ export function queueAction(
           "UPDATE reservations SET status='COMPLETED' WHERE id=?",
           entry.reservation_id,
         );
+      if (
+        s.get("SELECT type FROM zones WHERE id=?", entry.zone_id)?.type ===
+        "restroom"
+      )
+        s.run(
+          "UPDATE zones SET observed_at=?,observed_by=?,observation_reason='Житель сообщил о завершении сеанса' WHERE id=?",
+          timestamp,
+          user.id,
+          entry.zone_id,
+        );
     } else if (action === "cancel") {
       if (!["WAITING", "CALLED", "CONFIRMED"].includes(entry.state))
         fail(409, "Эту запись уже нельзя отменить");
@@ -433,7 +482,9 @@ export function reserve(s: Store, user: Row, zoneId: string, startsAt: string) {
   if (!user.student_id) fail(403, "Только для студентов");
   return s.tx(() => {
     const zone = requireRow(s.get("SELECT * FROM zones WHERE id=?", zoneId));
-    requireFloor(user,zone.floor_id);
+    requireFloor(user, zone.floor_id);
+    if (zone.type === "restroom")
+      fail(400, "Для туалета не нужна предварительная запись");
     const start = new Date(startsAt).toISOString();
     if (
       Date.parse(start) < Date.now() + 60000 ||

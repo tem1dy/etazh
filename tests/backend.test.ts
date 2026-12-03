@@ -220,18 +220,34 @@ test("students cannot approve duties, change rules, register violations, create 
   ] as const)
     assert.equal((await request(path, method, body, c)).status, 403, path);
 });
-test("administrator and floor representative cannot bypass commandant duty approval", async () => {
+test("administrator cannot approve; representatives still obey duty transitions", async () => {
   for (const u of ["admin", "S001"])
     assert.equal(
       (await request("/chores/demo-duty-1/approve", "POST", {}, await login(u)))
         .status,
-      403,
+      u === "admin" ? 403 : 409,
     );
 });
 test("floor representative is strictly limited to assigned floor", async () => {
   const c = await login("S001");
-  assert.equal((await request('/queues/join','POST',{zone_id:'kitchen_2'},c)).status,403);
-  assert.equal((await request('/reservations','POST',{zone_id:'kitchen_2',starts_at:new Date(Date.now()+3600000).toISOString()},c)).status,403);
+  assert.equal(
+    (await request("/queues/join", "POST", { zone_id: "kitchen_2" }, c)).status,
+    403,
+  );
+  assert.equal(
+    (
+      await request(
+        "/reservations",
+        "POST",
+        {
+          zone_id: "kitchen_2",
+          starts_at: new Date(Date.now() + 3600000).toISOString(),
+        },
+        c,
+      )
+    ).status,
+    403,
+  );
   const students = await request("/students", "GET", undefined, c);
   assert.equal(students.data.length, 18);
   assert.ok(students.data.every((r: any) => r.floor_id === 1));
@@ -782,6 +798,7 @@ test("analytics exactly match CSV and filter correctly; heatmap totals equal vis
     visits: 776,
     kitchen: 427,
     shower: 349,
+    restroom: 0,
     duties: 521,
     completed: 403,
     overdue: 118,
@@ -1062,4 +1079,532 @@ test("community help is verified by commandant and uses its versioned rule", asy
   assert.equal(p.amount, 12);
   assert.equal(p.rule_version, 2);
   assert.equal(p.rule_id, "APPROVED_COMMUNITY_HELP");
+});
+
+test("representative approves another resident on the assigned floor with an atomic versioned reward", async () => {
+  const rep = await login("S001"),
+    student = await login("S002"),
+    command = await login("commandant"),
+    cid = await createDuty(command);
+  await request(
+    `/chores/${cid}/submit`,
+    "POST",
+    { evidence: "Уборка выполнена и отправлена старосте" },
+    student,
+  );
+  assert.equal(
+    (await request(`/chores/${cid}/approve`, "POST", {}, rep)).status,
+    200,
+  );
+  const chore = s.get("SELECT * FROM chores WHERE id=?", cid)!;
+  assert.equal(chore.approved_by, "user-S001");
+  assert.equal(chore.approved_role, "FLOOR_REP");
+  assert.ok(chore.approved_at);
+  const review = s.get("SELECT * FROM duty_reviews WHERE duty_id=?", cid)!;
+  assert.equal(review.reviewer_role, "FLOOR_REP");
+  assert.equal(review.student_id, "S002");
+  assert.equal(
+    s.get(
+      "SELECT amount FROM point_transactions WHERE id=?",
+      review.point_transaction_id,
+    )!.amount,
+    20,
+  );
+  assert.equal(
+    (await request(`/chores/${cid}/approve`, "POST", {}, rep)).status,
+    409,
+  );
+  assert.ok(
+    (await request("/duty-reviews", "GET", undefined, rep)).data.every(
+      (r: any) => r.floor_id === 1,
+    ),
+  );
+});
+test("representative cannot self-approve, cross floors, award arbitrary PTS or manage global privileges", async () => {
+  const rep = await login("S001"),
+    command = await login("commandant"),
+    own = await createDuty(command, "S001");
+  await request(
+    `/chores/${own}/submit`,
+    "POST",
+    { evidence: "Собственная работа отправлена на проверку" },
+    rep,
+  );
+  assert.equal(
+    (await request(`/chores/${own}/approve`, "POST", {}, rep)).status,
+    403,
+  );
+  const foreign = s.get("SELECT id FROM chores WHERE floor_id=2 LIMIT 1")!;
+  s.run(
+    "UPDATE chores SET status='PENDING_REVIEW',submitted_at=? WHERE id=?",
+    now(),
+    foreign.id,
+  );
+  assert.equal(
+    (await request(`/chores/${foreign.id}/approve`, "POST", {}, rep)).status,
+    403,
+  );
+  assert.equal(
+    (
+      await request(
+        `/chores/${foreign.id}/reject`,
+        "POST",
+        { reason: "Проверка чужого этажа" },
+        rep,
+      )
+    ).status,
+    403,
+  );
+  const point = s.get("SELECT id FROM point_transactions LIMIT 1")!;
+  for (const [path, method, body] of [
+    [
+      `/points/${point.id}/correct`,
+      "POST",
+      { reason: "Произвольное начисление" },
+    ],
+    ["/admin/settings", "PATCH", {}],
+    ["/admin/users/user-S002", "PATCH", {}],
+    ["/relocation/applications/invalid/review", "POST", {}],
+  ] as const)
+    assert.equal((await request(path, method, body, rep)).status, 403);
+});
+test("representative rejection requires a reason and allows resubmission", async () => {
+  const rep = await login("S001"),
+    command = await login("commandant"),
+    student = await login("S002"),
+    cid = await createDuty(command);
+  await request(
+    `/chores/${cid}/submit`,
+    "POST",
+    { evidence: "Пол и рабочие поверхности вымыты" },
+    student,
+  );
+  assert.equal(
+    (await request(`/chores/${cid}/reject`, "POST", {}, rep)).status,
+    409,
+  );
+  assert.equal(
+    (
+      await request(
+        `/chores/${cid}/reject`,
+        "POST",
+        { reason: "Нужно вынести оставшийся мусор" },
+        rep,
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    s.get("SELECT COUNT(*) n FROM point_transactions WHERE duty_id=?", cid)!.n,
+    0,
+  );
+  await request(
+    `/chores/${cid}/submit`,
+    "POST",
+    { evidence: "Замечания устранены, мусор вынесен" },
+    student,
+  );
+  assert.equal(
+    (await request(`/chores/${cid}/approve`, "POST", {}, rep)).status,
+    200,
+  );
+});
+test("simultaneous representative and commandant approvals create one reward and one approval record", async () => {
+  const rep = await login("S001"),
+    command = await login("commandant"),
+    student = await login("S002"),
+    cid = await createDuty(command);
+  await request(
+    `/chores/${cid}/submit`,
+    "POST",
+    { evidence: "Полностью выполненное дежурство" },
+    student,
+  );
+  const results = await Promise.all(
+    [rep, command].map((cookie) =>
+      request(`/chores/${cid}/approve`, "POST", {}, cookie),
+    ),
+  );
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+  assert.equal(
+    s.get("SELECT COUNT(*) n FROM point_transactions WHERE duty_id=?", cid)!.n,
+    1,
+  );
+  assert.equal(
+    s.get(
+      "SELECT COUNT(*) n FROM duty_reviews WHERE duty_id=? AND decision='APPROVED'",
+      cid,
+    )!.n,
+    1,
+  );
+});
+test("commandant revokes an invalid representative decision through compensation and audited history", async () => {
+  const rep = await login("S001"),
+    command = await login("commandant"),
+    student = await login("S002"),
+    cid = await createDuty(command);
+  await request(
+    `/chores/${cid}/submit`,
+    "POST",
+    { evidence: "Работа первоначально отправлена на проверку" },
+    student,
+  );
+  await request(`/chores/${cid}/approve`, "POST", {}, rep);
+  const review = s.get(
+    "SELECT * FROM duty_reviews WHERE duty_id=? AND decision='APPROVED'",
+    cid,
+  )!;
+  assert.equal(
+    (
+      await request(
+        `/duty-reviews/${review.id}/revoke`,
+        "POST",
+        { reason: "Работа принята ошибочно, требуется доработка" },
+        rep,
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await request(
+        `/duty-reviews/${review.id}/revoke`,
+        "POST",
+        { reason: "Работа принята ошибочно, требуется доработка" },
+        command,
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    s.get("SELECT SUM(amount) n FROM point_transactions WHERE duty_id=?", cid)!
+      .n,
+    0,
+  );
+  assert.equal(
+    s.get("SELECT status FROM chores WHERE id=?", cid)!.status,
+    "REJECTED",
+  );
+  assert.equal(
+    (
+      await request(
+        `/duty-reviews/${review.id}/revoke`,
+        "POST",
+        { reason: "Повторная отмена решения" },
+        command,
+      )
+    ).status,
+    409,
+  );
+  await request(
+    `/chores/${cid}/submit`,
+    "POST",
+    { evidence: "Недочёты устранены и работа перепроверена" },
+    student,
+  );
+  assert.equal(
+    (await request(`/chores/${cid}/approve`, "POST", {}, command)).status,
+    200,
+  );
+  assert.equal(
+    s.get("SELECT SUM(amount) n FROM point_transactions WHERE duty_id=?", cid)!
+      .n,
+    20,
+  );
+});
+test("restrooms begin UNKNOWN without invented history or waiting times", async () => {
+  const student = await login("S002"),
+    result = await request("/restrooms/available", "GET", undefined, student);
+  assert.equal(result.status, 200);
+  assert.equal(result.data.recommended, null);
+  assert.equal(result.data.alternatives.length, 4);
+  assert.ok(
+    result.data.alternatives.every(
+      (z: any) => z.state === "UNKNOWN" && z.estimate_minutes === null,
+    ),
+  );
+  assert.equal(result.data.alternatives[0].floor_id, 1);
+  assert.equal(analytics(s, { zone_type: "restroom" }).overview.visits, 0);
+});
+test("restroom search chooses local availability then nearest accessible alternative and excludes maintenance", async () => {
+  const command = await available("restroom_1", 1),
+    student = await login("S002");
+  await request(
+    "/zones/restroom_2/observe",
+    "POST",
+    {
+      state: "AVAILABLE",
+      occupants: 0,
+      reason: "Состояние проверено на втором этаже",
+    },
+    command,
+  );
+  await request(
+    "/zones/restroom_3/observe",
+    "POST",
+    {
+      state: "MAINTENANCE",
+      occupants: 0,
+      reason: "Санитарное обслуживание помещения",
+    },
+    command,
+  );
+  let result = (
+    await request("/restrooms/available", "GET", undefined, student)
+  ).data;
+  assert.equal(result.recommended.id, "restroom_2");
+  assert.ok(!result.alternatives.some((z: any) => z.id === "restroom_3"));
+  assert.ok(result.alternatives[0].estimate_minutes > 0);
+  await request(
+    "/zones/restroom_1/observe",
+    "POST",
+    {
+      state: "AVAILABLE",
+      occupants: 0,
+      reason: "Посетитель освободил помещение",
+    },
+    command,
+  );
+  result = (await request("/restrooms/available", "GET", undefined, student))
+    .data;
+  assert.equal(result.recommended.id, "restroom_1");
+});
+test("basic restroom use needs no advance booking or points and concurrent starts cannot share one place", async () => {
+  await available("restroom_1");
+  const a = await login("S002"),
+    b = await login("S003"),
+    before = s.get("SELECT SUM(amount) n FROM point_transactions")!.n;
+  assert.equal(
+    (
+      await request(
+        "/reservations",
+        "POST",
+        {
+          zone_id: "restroom_1",
+          starts_at: new Date(Date.now() + 3600000).toISOString(),
+        },
+        a,
+      )
+    ).status,
+    400,
+  );
+  const results = await Promise.all(
+    [a, b].map((cookie) =>
+      request("/restrooms/restroom_1/start", "POST", {}, cookie),
+    ),
+  );
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+  const winner = results[0].status === 201 ? a : b,
+    entry = results.find((r) => r.status === 201)!.data.id;
+  assert.equal(
+    s.get("SELECT SUM(amount) n FROM point_transactions")!.n,
+    before,
+  );
+  assert.equal(
+    s.get(
+      "SELECT COUNT(*) n FROM access_logs a JOIN zones z ON z.id=a.zone_id WHERE a.source='application' AND z.type='restroom'",
+    )!.n,
+    1,
+  );
+  assert.equal(
+    (await request(`/queues/${entry}/finish`, "POST", {}, winner)).status,
+    200,
+  );
+  assert.equal(
+    analytics(s, { zone_type: "restroom", source: "application" }).overview
+      .visits,
+    1,
+  );
+});
+test("multi-place restrooms count each active session once and let representatives release their own alternative", async () => {
+  s.run("UPDATE zones SET capacity=2 WHERE id='restroom_2'");
+  await available("restroom_2");
+  const rep = await login("S001"),
+    resident = await login("S002"),
+    third = await login("S003");
+  const first = await request("/restrooms/restroom_2/start", "POST", {}, rep);
+  assert.equal(first.status, 201);
+  const search = (
+    await request("/restrooms/available", "GET", undefined, resident)
+  ).data;
+  assert.equal(search.recommended.id, "restroom_2");
+  assert.equal(search.recommended.available_capacity, 1);
+  const second = await request(
+    "/restrooms/restroom_2/start",
+    "POST",
+    {},
+    resident,
+  );
+  assert.equal(second.status, 201);
+  assert.equal(
+    (await request("/restrooms/restroom_2/start", "POST", {}, third)).status,
+    409,
+  );
+  assert.equal(
+    (await request(`/queues/${first.data.id}/finish`, "POST", {}, rep)).status,
+    200,
+  );
+  assert.equal(
+    (await request("/restrooms/restroom_2/start", "POST", {}, third)).status,
+    201,
+  );
+  assert.equal(
+    s.get(
+      "SELECT COUNT(*) n FROM usage_sessions WHERE zone_id='restroom_2' AND finished_at IS NULL",
+    )!.n,
+    2,
+  );
+});
+test("urgent assistance requests disclose no private reasons, are scoped and never interrupt active sessions", async () => {
+  await available("restroom_1", 1);
+  const student = await login("S002"),
+    rep = await login("S001");
+  const occupied = s.get(
+    "SELECT id FROM usage_sessions WHERE finished_at IS NULL",
+  )!.id;
+  assert.equal(
+    (
+      await request(
+        "/restrooms/assistance",
+        "POST",
+        { reason: "personal medical information" },
+        student,
+      )
+    ).status,
+    400,
+  );
+  const req = await request("/restrooms/assistance", "POST", {}, student);
+  assert.equal(req.status, 201);
+  assert.equal(
+    (await request("/restrooms/assistance", "POST", {}, student)).status,
+    409,
+  );
+  assert.equal(
+    s.get("SELECT finished_at FROM usage_sessions WHERE id=?", occupied)!
+      .finished_at,
+    null,
+  );
+  assert.equal(
+    (await request("/assistance", "GET", undefined, student)).status,
+    403,
+  );
+  assert.equal(
+    (await request("/assistance", "GET", undefined, rep)).data.length,
+    1,
+  );
+  assert.equal(
+    (await request(`/assistance/${req.data.id}/resolve`, "POST", {}, rep))
+      .status,
+    200,
+  );
+});
+test("stale restroom availability becomes UNKNOWN without auto-ending a real occupied session", async () => {
+  await available("restroom_1");
+  s.run(
+    "UPDATE zones SET observed_at=? WHERE id=?",
+    new Date(Date.now() - 3600000).toISOString(),
+    "restroom_1",
+  );
+  tick(s);
+  assert.equal(
+    s.get("SELECT state FROM zones WHERE id='restroom_1'")!.state,
+    "UNKNOWN",
+  );
+  await available("restroom_2", 1);
+  s.run(
+    "UPDATE usage_sessions SET expected_end=? WHERE zone_id=?",
+    new Date(Date.now() - 60000).toISOString(),
+    "restroom_2",
+  );
+  tick(s);
+  const z = (
+    await request("/restrooms/available", "GET", undefined, await login("S002"))
+  ).data.alternatives.find((z: any) => z.id === "restroom_2");
+  assert.equal(z.state, "OCCUPIED");
+  assert.equal(z.estimate_minutes, null);
+  assert.equal(
+    s.get(
+      "SELECT COUNT(*) n FROM usage_sessions WHERE zone_id='restroom_2' AND finished_at IS NULL",
+    )!.n,
+    1,
+  );
+});
+test("weekday filters, daily averaging, peak and quiet hours derive exactly from source events", () => {
+  const csv = parseCSV(
+    readFileSync("data/source/01-smart-dorm/access_logs.csv", "utf8"),
+  );
+  const weekday = (d: string) =>
+    (new Date(d.slice(0, 10) + "T12:00:00+04:00").getUTCDay() + 6) % 7;
+  const rows = csv.filter(
+    (v) =>
+      v.floor === "2" && v.zone_type === "kitchen" && weekday(v.datetime) === 0,
+  );
+  const a = analytics(s, {
+    floor: 2,
+    zone_type: "kitchen",
+    weekday: 0,
+    aggregation: "average",
+  });
+  assert.equal(a.overview.visits, rows.length);
+  assert.equal(a.covered_days, 4);
+  for (const h of a.attendance)
+    assert.equal(
+      h.kitchen,
+      +(
+        rows.filter((v) => +v.datetime.slice(11, 13) === h.hour).length / 4
+      ).toFixed(2),
+    );
+  s.run(
+    "INSERT INTO access_logs VALUES(?,?,?,?,?,?,?)",
+    "night-visit",
+    "2026-12-02T20:15:00.000Z",
+    "2026-12-03 00:15:00",
+    "kitchen_2",
+    2,
+    "S020",
+    "application",
+  );
+  const night = analytics(s, { source: "application", floor: 2 });
+  assert.equal(night.peak_hours[0].hour, 0);
+  assert.equal(night.peak_hours.length, 1);
+  const counts = Array.from({ length: 17 }, (_, i) => ({
+    hour: i + 6,
+    value: rows.filter((v) => +v.datetime.slice(11, 13) === i + 6).length,
+  }));
+  assert.equal(
+    a.peak_hours[0].hour,
+    [...counts].sort((a, b) => b.value - a.value || a.hour - b.hour)[0].hour,
+  );
+  assert.equal(
+    a.recommendations[0].hour,
+    [...counts].sort((a, b) => a.value - b.value || a.hour - b.hour)[0].hour,
+  );
+});
+test("configured additional floors appear in facilities and analytics without invented visits", async () => {
+  const admin = await login("admin");
+  const result = await request(
+    "/admin/floors",
+    "POST",
+    {
+      dormitory_id: "sstu-1",
+      number: 5,
+      reason: "Дополнительный настроенный этаж для проверки",
+    },
+    admin,
+  );
+  assert.equal(result.status, 201);
+  const fid = result.data.id;
+  assert.equal(
+    (await request("/floors", "GET", undefined, await login("S002"))).data.find(
+      (f: any) => f.id === fid,
+    ).number,
+    5,
+  );
+  const a = analytics(s, { floor: fid });
+  assert.equal(a.overview.visits, 0);
+  assert.equal(a.by_floor[0].name, "5 этаж");
+  assert.equal(
+    s.get("SELECT COUNT(*) n FROM zones WHERE floor_id=?", fid)!.n,
+    3,
+  );
 });
