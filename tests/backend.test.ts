@@ -230,6 +230,8 @@ test("administrator and floor representative cannot bypass commandant duty appro
 });
 test("floor representative is strictly limited to assigned floor", async () => {
   const c = await login("S001");
+  assert.equal((await request('/queues/join','POST',{zone_id:'kitchen_2'},c)).status,403);
+  assert.equal((await request('/reservations','POST',{zone_id:'kitchen_2',starts_at:new Date(Date.now()+3600000).toISOString()},c)).status,403);
   const students = await request("/students", "GET", undefined, c);
   assert.equal(students.data.length, 18);
   assert.ok(students.data.every((r: any) => r.floor_id === 1));

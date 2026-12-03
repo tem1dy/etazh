@@ -275,10 +275,8 @@ export function api(s: Store) {
         )
         .filter(
           (r) =>
-            staff.includes(req.user.role) ||
-            (req.user.role === "FLOOR_REP" &&
-              r.floor_id === req.user.assigned_floor) ||
-            r.student_id === req.user.student_id,
+            req.user.role==='FLOOR_REP' ? r.floor_id===req.user.assigned_floor :
+            staff.includes(req.user.role) || r.student_id === req.user.student_id,
         ),
     ),
   );

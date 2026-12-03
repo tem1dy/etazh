@@ -284,6 +284,7 @@ export function joinQueue(
   if (!student) fail(403, "Нужна учётная запись студента");
   return s.tx(() => {
     const zone = requireRow(s.get("SELECT * FROM zones WHERE id=?", zoneId));
+    requireFloor(user,zone.floor_id);
     if (student !== user.student_id) {
       if (!canOperate(user, zone.floor_id))
         fail(403, "Нет прав на управление этой зоной");
@@ -331,6 +332,7 @@ export function queueAction(
         entryId,
       ),
     );
+    requireFloor(user,entry.floor_id);
     const own = entry.student_id === user.student_id;
     if (!own && (!canOperate(user, entry.floor_id) || !reason?.trim()))
       fail(403, "Укажите причину и проверьте права на зону");
@@ -431,6 +433,7 @@ export function reserve(s: Store, user: Row, zoneId: string, startsAt: string) {
   if (!user.student_id) fail(403, "Только для студентов");
   return s.tx(() => {
     const zone = requireRow(s.get("SELECT * FROM zones WHERE id=?", zoneId));
+    requireFloor(user,zone.floor_id);
     const start = new Date(startsAt).toISOString();
     if (
       Date.parse(start) < Date.now() + 60000 ||
