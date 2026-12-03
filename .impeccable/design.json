@@ -1,0 +1,420 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T16:49:34.155133+00:00",
+  "title": "Design System: HIVE DORM",
+  "extensions": {
+    "colorMeta": {
+      "warm-white": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "tonalRamp": [
+          "oklch(15.0% 0.0012 106.5)",
+          "oklch(26.4% 0.0025 106.5)",
+          "oklch(37.9% 0.0034 106.5)",
+          "oklch(49.3% 0.0039 106.5)",
+          "oklch(60.7% 0.0039 106.5)",
+          "oklch(72.1% 0.0034 106.5)",
+          "oklch(83.6% 0.0025 106.5)",
+          "oklch(95.0% 0.0012 106.5)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Charcoal",
+        "tonalRamp": [
+          "oklch(15.0% 0.0036 145.3)",
+          "oklch(26.4% 0.0072 145.3)",
+          "oklch(37.9% 0.0099 145.3)",
+          "oklch(49.3% 0.0113 145.3)",
+          "oklch(60.7% 0.0113 145.3)",
+          "oklch(72.1% 0.0099 145.3)",
+          "oklch(83.6% 0.0072 145.3)",
+          "oklch(95.0% 0.0036 145.3)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "tonalRamp": [
+          "oklch(15.0% 0.0055 136.2)",
+          "oklch(26.4% 0.0110 136.2)",
+          "oklch(37.9% 0.0152 136.2)",
+          "oklch(49.3% 0.0174 136.2)",
+          "oklch(60.7% 0.0174 136.2)",
+          "oklch(72.1% 0.0152 136.2)",
+          "oklch(83.6% 0.0110 136.2)",
+          "oklch(95.0% 0.0055 136.2)"
+        ]
+      },
+      "secondary-ink": {
+        "role": "neutral",
+        "displayName": "Olive Secondary Ink",
+        "tonalRamp": [
+          "oklch(15.0% 0.0114 131.0)",
+          "oklch(26.4% 0.0230 131.0)",
+          "oklch(37.9% 0.0318 131.0)",
+          "oklch(49.3% 0.0364 131.0)",
+          "oklch(60.7% 0.0364 131.0)",
+          "oklch(72.1% 0.0318 131.0)",
+          "oklch(83.6% 0.0230 131.0)",
+          "oklch(95.0% 0.0114 131.0)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Ruled Border",
+        "tonalRamp": [
+          "oklch(15.0% 0.0029 113.2)",
+          "oklch(26.4% 0.0059 113.2)",
+          "oklch(37.9% 0.0081 113.2)",
+          "oklch(49.3% 0.0093 113.2)",
+          "oklch(60.7% 0.0093 113.2)",
+          "oklch(72.1% 0.0081 113.2)",
+          "oklch(83.6% 0.0059 113.2)",
+          "oklch(95.0% 0.0029 113.2)"
+        ]
+      },
+      "gold": {
+        "role": "primary",
+        "displayName": "Muted University Gold",
+        "tonalRamp": [
+          "oklch(15.0% 0.0301 84.1)",
+          "oklch(26.4% 0.0607 84.1)",
+          "oklch(37.9% 0.0838 84.1)",
+          "oklch(49.3% 0.0959 84.1)",
+          "oklch(60.7% 0.0959 84.1)",
+          "oklch(72.1% 0.0838 84.1)",
+          "oklch(83.6% 0.0607 84.1)",
+          "oklch(95.0% 0.0301 84.1)"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Verified Green",
+        "tonalRamp": [
+          "oklch(15.0% 0.0293 163.7)",
+          "oklch(26.4% 0.0591 163.7)",
+          "oklch(37.9% 0.0816 163.7)",
+          "oklch(49.3% 0.0934 163.7)",
+          "oklch(60.7% 0.0934 163.7)",
+          "oklch(72.1% 0.0816 163.7)",
+          "oklch(83.6% 0.0591 163.7)",
+          "oklch(95.0% 0.0293 163.7)"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Accountability Red",
+        "tonalRamp": [
+          "oklch(15.0% 0.0340 24.8)",
+          "oklch(26.4% 0.0685 24.8)",
+          "oklch(37.9% 0.0945 24.8)",
+          "oklch(49.3% 0.1082 24.8)",
+          "oklch(60.7% 0.1082 24.8)",
+          "oklch(72.1% 0.0945 24.8)",
+          "oklch(83.6% 0.0685 24.8)",
+          "oklch(95.0% 0.0340 24.8)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "tonalRamp": [
+          "oklch(15.0% 0.0000 89.9)",
+          "oklch(26.4% 0.0000 89.9)",
+          "oklch(37.9% 0.0000 89.9)",
+          "oklch(49.3% 0.0000 89.9)",
+          "oklch(60.7% 0.0000 89.9)",
+          "oklch(72.1% 0.0000 89.9)",
+          "oklch(83.6% 0.0000 89.9)",
+          "oklch(95.0% 0.0000 89.9)"
+        ]
+      },
+      "quiet-surface": {
+        "role": "neutral",
+        "displayName": "Quiet Paper",
+        "tonalRamp": [
+          "oklch(15.0% 0.0021 115.7)",
+          "oklch(26.4% 0.0042 115.7)",
+          "oklch(37.9% 0.0057 115.7)",
+          "oklch(49.3% 0.0066 115.7)",
+          "oklch(60.7% 0.0066 115.7)",
+          "oklch(72.1% 0.0057 115.7)",
+          "oklch(83.6% 0.0042 115.7)",
+          "oklch(95.0% 0.0021 115.7)"
+        ]
+      },
+      "warning-ink": {
+        "role": "secondary",
+        "displayName": "Review Brown",
+        "tonalRamp": [
+          "oklch(15.0% 0.0238 85.8)",
+          "oklch(26.4% 0.0479 85.8)",
+          "oklch(37.9% 0.0661 85.8)",
+          "oklch(49.3% 0.0757 85.8)",
+          "oklch(60.7% 0.0757 85.8)",
+          "oklch(72.1% 0.0661 85.8)",
+          "oklch(83.6% 0.0479 85.8)",
+          "oklch(95.0% 0.0238 85.8)"
+        ]
+      },
+      "sidebar-muted": {
+        "role": "neutral",
+        "displayName": "Sidebar Sage",
+        "tonalRamp": [
+          "oklch(15.0% 0.0092 128.9)",
+          "oklch(26.4% 0.0186 128.9)",
+          "oklch(37.9% 0.0256 128.9)",
+          "oklch(49.3% 0.0293 128.9)",
+          "oklch(60.7% 0.0293 128.9)",
+          "oklch(72.1% 0.0256 128.9)",
+          "oklch(83.6% 0.0186 128.9)",
+          "oklch(95.0% 0.0092 128.9)"
+        ]
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Focus Ochre",
+        "tonalRamp": [
+          "oklch(15.0% 0.0264 83.2)",
+          "oklch(26.4% 0.0531 83.2)",
+          "oklch(37.9% 0.0733 83.2)",
+          "oklch(49.3% 0.0839 83.2)",
+          "oklch(60.7% 0.0839 83.2)",
+          "oklch(72.1% 0.0733 83.2)",
+          "oklch(83.6% 0.0531 83.2)",
+          "oklch(95.0% 0.0264 83.2)"
+        ]
+      },
+      "points-surface": {
+        "role": "neutral",
+        "displayName": "Deep Points Green",
+        "tonalRamp": [
+          "oklch(15.0% 0.0083 140.8)",
+          "oklch(26.4% 0.0166 140.8)",
+          "oklch(37.9% 0.0230 140.8)",
+          "oklch(49.3% 0.0263 140.8)",
+          "oklch(60.7% 0.0263 140.8)",
+          "oklch(72.1% 0.0230 140.8)",
+          "oklch(83.6% 0.0166 140.8)",
+          "oklch(95.0% 0.0083 140.8)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "PTS Numeral",
+        "purpose": "Prominent points metric; not a page title."
+      },
+      "headline": {
+        "displayName": "Page Heading",
+        "purpose": "Primary workspace heading."
+      },
+      "title": {
+        "displayName": "Section Title",
+        "purpose": "Panel and section headings."
+      },
+      "subheading": {
+        "displayName": "Local Heading",
+        "purpose": "Names inside local content."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Normal prose."
+      },
+      "compact-body": {
+        "displayName": "Compact Body",
+        "purpose": "Operational supporting descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Short field and information labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "selected-option",
+        "value": "0 1px 3px #353f2710",
+        "purpose": "Selected segmented option."
+      },
+      {
+        "name": "modal",
+        "value": "0 16px 80px #1e291d30",
+        "purpose": "Dialog elevation."
+      },
+      {
+        "name": "feedback",
+        "value": "0 8px 30px #1b271b20",
+        "purpose": "Transient toast."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-feedback",
+        "value": "160ms",
+        "purpose": "Button color/background/transform and field border transitions."
+      },
+      {
+        "name": "drawer",
+        "value": "200ms ease",
+        "purpose": "Mobile drawer transform."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "CSS animation and transition duration under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide-min",
+        "value": "1600px"
+      },
+      {
+        "name": "desktop-max",
+        "value": "1250px"
+      },
+      {
+        "name": "compact-max",
+        "value": "1050px"
+      },
+      {
+        "name": "drawer-max",
+        "value": "800px"
+      },
+      {
+        "name": "phone-max",
+        "value": "620px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Operational action with visible focus and restrained feedback.",
+      "html": "<button class=\"ds-btn-primary\">Сохранить</button>",
+      "css": ".ds-btn-primary{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 16px;font-size:.875rem;line-height:1.4;font-weight:500;white-space:nowrap;border-radius:7px;border:1px solid transparent;cursor:pointer;transition:background .16s,color .16s,transform .16s;background:var(--ink,#252a25);color:#fff;border-color:transparent;padding:10px 16px;}.ds-btn-primary:hover:not(:disabled){background:#3e493e;}.ds-btn-primary:focus-visible{outline:2px solid #8e7136;outline-offset:4px;}.ds-btn-primary:active:not(:disabled){transform:translateY(1px);}.ds-btn-primary:disabled{opacity:.48;cursor:not-allowed;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Operational action with visible focus and restrained feedback.",
+      "html": "<button class=\"ds-btn-secondary\">Отмена</button>",
+      "css": ".ds-btn-secondary{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 16px;font-size:.875rem;line-height:1.4;font-weight:500;white-space:nowrap;border-radius:7px;border:1px solid transparent;cursor:pointer;transition:background .16s,color .16s,transform .16s;background:#fff;color:var(--ink,#252a25);border-color:#d8dcd1;padding:10px 16px;}.ds-btn-secondary:hover:not(:disabled){background:#f1f3eb;}.ds-btn-secondary:focus-visible{outline:2px solid #8e7136;outline-offset:4px;}.ds-btn-secondary:active:not(:disabled){transform:translateY(1px);}.ds-btn-secondary:disabled{opacity:.48;cursor:not-allowed;}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Operational action with visible focus and restrained feedback.",
+      "html": "<button class=\"ds-btn-ghost\">Подробнее</button>",
+      "css": ".ds-btn-ghost{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 16px;font-size:.875rem;line-height:1.4;font-weight:500;white-space:nowrap;border-radius:7px;border:1px solid transparent;cursor:pointer;transition:background .16s,color .16s,transform .16s;background:transparent;color:#50594c;border-color:transparent;padding:8px 10px;}.ds-btn-ghost:hover:not(:disabled){background:#eef1e8;}.ds-btn-ghost:focus-visible{outline:2px solid #8e7136;outline-offset:4px;}.ds-btn-ghost:active:not(:disabled){transform:translateY(1px);}.ds-btn-ghost:disabled{opacity:.48;cursor:not-allowed;}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labeled white field with hover, keyboard focus and disabled treatment.",
+      "html": "<label class=\"ds-field\"><span>Номер комнаты</span><input class=\"ds-input\" placeholder=\"Например, 215\" /></label>",
+      "css": ".ds-field{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;display:flex;flex-direction:column;gap:8px;font-size:.8125rem;color:#526545;font-weight:500;}.ds-input{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;font-size:.875rem;min-height:44px;width:100%;border:1px solid #d5d8ce;border-radius:7px;background:#fff;padding:11px 12px;color:var(--ink,#252a25);transition:border-color .16s;}.ds-input::placeholder{color:#5c6852;}.ds-input:hover{border-color:#9ba293;}.ds-input:focus-visible{outline:2px solid #8e7136;outline-offset:4px;}.ds-input:disabled{background:#f2f3ed;}"
+    },
+    {
+      "name": "Workspace Navigation",
+      "kind": "nav",
+      "refersTo": "navigation-item",
+      "description": "Dark rail links with a pale gold active route.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Главная навигация\"><a class=\"ds-nav-item ds-active\" href=\"#overview\" aria-current=\"page\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg>Обзор</a><a class=\"ds-nav-item\" href=\"#chores\">Мои дежурства</a></nav>",
+      "css": ".ds-nav{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;background:var(--ink,#252a25);padding:16px;width:232px;}.ds-nav-item{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:6px;font-size:.875rem;line-height:1.5;color:#bac2b2;min-height:44px;margin-bottom:4px;text-decoration:none;}.ds-nav-item:hover{background:#333a30;color:#fff;}.ds-nav-item.ds-active{background:#454738;color:#f2dfb6;}.ds-nav-item.ds-active svg{color:#d9bd80;}.ds-nav-item:focus-visible{outline:2px solid #8e7136;outline-offset:4px;}"
+    },
+    {
+      "name": "Operational Status",
+      "kind": "chip",
+      "refersTo": "status",
+      "description": "Noninteractive text status with a supporting semantic dot.",
+      "html": "<span class=\"ds-status\"><i></i>Доступна</span>",
+      "css": ".ds-status{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;display:inline-flex;align-items:center;gap:6px;font-size:.75rem;line-height:1.4;font-weight:450;white-space:nowrap;color:#5c6852;}.ds-status i{width:5px;height:5px;border-radius:50%;background:#329a75;}"
+    },
+    {
+      "name": "Ruled Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Canonical white bordered container with a compact section header.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-head\"><h2>Ближайшие дежурства</h2></header><div class=\"ds-panel-row\">Кухня · 2 этаж</div><div class=\"ds-panel-row\">Душевая · 2 этаж</div></section>",
+      "css": ".ds-panel{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;background:var(--surface,#fff);color:var(--ink,#252a25);border:1px solid var(--border,#e1e2db);border-radius:var(--radius,12px);overflow:hidden;}.ds-panel-head{padding:21px 24px 18px;}.ds-panel-head h2{margin:0;font-size:1.125rem;font-weight:600;letter-spacing:-.02em;line-height:1.4;}.ds-panel-row{padding:16px 24px;font-size:.875rem;border-top:1px solid #e9ebe3;}"
+    },
+    {
+      "name": "Segmented Filter",
+      "kind": "custom",
+      "refersTo": "segmented-control",
+      "description": "Small filter track with a white selected option.",
+      "html": "<div class=\"ds-segmented\" role=\"group\" aria-label=\"Дежурства\"><button class=\"ds-selected\" aria-pressed=\"true\">Текущие</button><button aria-pressed=\"false\">История</button></div>",
+      "css": ".ds-segmented{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;display:inline-flex;gap:3px;background:#e9ece2;padding:4px;border-radius:7px;}.ds-segmented button{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;background:transparent;padding:8px 14px;min-height:36px;font-size:.8125rem;border:0;border-radius:5px;color:#5c6852;cursor:pointer;transition:background .16s,color .16s,transform .16s;}.ds-segmented button.ds-selected{background:#fff;color:#35432a;box-shadow:0 1px 3px #353f2710;}.ds-segmented button:hover{color:#252a25;}.ds-segmented button:focus-visible{outline:2px solid #8e7136;outline-offset:4px;}.ds-segmented button:active{transform:translateY(1px);}"
+    },
+    {
+      "name": "PTS Summary",
+      "kind": "custom",
+      "refersTo": "points-feature",
+      "description": "Deep green balance surface with a large tabular numeral and ruled link.",
+      "html": "<section class=\"ds-points\"><div>Ответственность в баллах</div><strong>120<small>PTS</small></strong><p>Баллы за вклад в жизнь общежития.</p><a href=\"#points\">История начислений <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><path d=\"m9 6 6 6-6 6\"/></svg></a></section>",
+      "css": ".ds-points{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;background:#303b2e;border-radius:12px;color:#eff1e6;padding:25px 24px 0;max-width:320px;}.ds-points>div{color:#d4be89;font-size:.75rem;}.ds-points>strong{font-size:3.5rem;font-weight:450;letter-spacing:-.05em;line-height:1.1;display:block;margin:23px 0 13px;font-variant-numeric:tabular-nums;}.ds-points small{font-size:.875rem;font-weight:400;color:#cabd99;margin-left:10px;letter-spacing:0;}.ds-points p{font-size:.8125rem;color:#c4cdb9;line-height:1.6;margin:0;}.ds-points a{margin-top:23px;padding:17px 0;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #536049;font-size:.75rem;color:#e2d4b0;text-decoration:none;}.ds-points a:hover{color:#fff;}.ds-points a:focus-visible{outline:2px solid #8e7136;outline-offset:4px;}"
+    },
+    {
+      "name": "Ruled Data Table",
+      "kind": "custom",
+      "description": "Tabular records with a quiet header and local horizontal scroll.",
+      "html": "<div class=\"ds-table-scroll\"><table class=\"ds-table\"><thead><tr><th>Житель</th><th>Баланс PTS</th></tr></thead><tbody><tr><td>ST-021</td><td>120</td></tr><tr><td>ST-022</td><td>95</td></tr></tbody></table></div>",
+      "css": ".ds-table-scroll{overflow:auto;max-width:100%;}.ds-table{font-family:\"Golos Text Variable\",\"Segoe UI\",sans-serif;width:100%;border-collapse:collapse;text-align:left;font-size:.8125rem;font-variant-numeric:tabular-nums;color:var(--ink,#252a25);}.ds-table th{font-size:.75rem;font-weight:500;color:#5c6852;background:#f8f9f4;padding:13px 24px;border-block:1px solid var(--border,#e1e2db);white-space:nowrap;}.ds-table td{padding:16px 24px;border-bottom:1px solid #e9ece3;line-height:1.6;}.ds-table tbody tr:last-child td{border-bottom:0;}.ds-table tbody tr:hover{background:#fbfcf8;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Residence Operations Ledger",
+    "overview": "HIVE DORM is a calm, compact university workspace. Its warm paper canvas, charcoal navigation and restrained gold detail organize shared facilities, responsibilities and accountable decisions. The visual identity is pinned by the user's palette, Russian interface and locally bundled Golos Text.\n\nThe shipped system is code-led: ruled rows, tabular figures, outlined white surfaces and simple facility diagrams carry the information. Illustrations and decorative stock photography are absent. Desktop density supports staff work; the same components wrap and stack for residents using phones. Feedback follows an action or a changing queue rather than creating page-load spectacle.",
+    "keyCharacteristics": [
+      "Warm white canvas with a stable charcoal navigation rail.",
+      "Gold reserved for identity, selection and responsibility points.",
+      "Full thin borders, softly squared controls and compact ruled rows.",
+      "Cyrillic typography and tabular numerical information.",
+      "Explicit state labels and visible keyboard focus."
+    ],
+    "rules": [
+      {
+        "name": "The Labeled State Rule",
+        "body": "Color is paired with an explicit status label, signed value or icon and text; a dot alone does not explain an operational state.",
+        "section": "colors"
+      },
+      {
+        "name": "The Gold Accent Rule",
+        "body": "Keep gold for identity, selection and PTS emphasis; preserve charcoal as the primary action background.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numeric Alignment Rule",
+        "body": "Use tabular numerals for times, counts, balances, statistics and tables so updates preserve alignment.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ruled Surface Rule",
+        "body": "Use tonal separation and a complete thin border for ordinary panels; reserve elevation for selection and temporary overlays.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** retain the pinned warm paper, charcoal and muted gold identity.",
+      "**Do** use the locally bundled Golos Text family for Cyrillic copy and tabular figures for numerical information.",
+      "**Do** pair semantic colors with explicit labels and preserve visible keyboard focus.",
+      "**Do** use full thin panel borders and ruled rows to organize dense operational information.",
+      "**Do** stack task layouts and confine wide-data scrolling to the relevant table or heatmap.",
+      "**Do** respect reduced-motion preferences and keep feedback attached to an action or changing state."
+    ],
+    "donts": [
+      "**Don't** use gold as the default small text color on white or as the background for every primary action.",
+      "**Don't** replace operational data with decorative photography, gradients or marketing hero compositions.",
+      "**Don't** propagate tiny metadata styling into normal body copy.",
+      "**Don't** give every ordinary panel an overlay shadow.",
+      "**Don't** communicate availability, verification or failure through color alone."
+    ]
+  }
+}
