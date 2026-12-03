@@ -43,7 +43,7 @@ export function seed(store: Store, sourceDir='data/source', demo=true) {
       if(!/^S\d+$/.test(s.student_id) || ![1,2,3,4].includes(+s.floor) || +s.gpa<0 || +s.gpa>5 || !Number.isInteger(+s.violations_count)) throw new Error('Invalid student '+s.student_id);
       store.run('INSERT OR IGNORE INTO rooms VALUES(?,?,?)',`${s.floor}-${s.room}`,+s.floor,s.room);
       store.run('INSERT OR IGNORE INTO students VALUES(?,?,?,?,?,?,?)',s.student_id,+s.floor,`${s.floor}-${s.room}`,+s.gpa,+s.violations_count,+s.chores_completed_pct,'historical');
-      store.run('INSERT OR IGNORE INTO users VALUES(?,?,?,?,?,?,0,?)',`user-${s.student_id}`,s.student_id,password,'STUDENT',s.student_id,null,now());
+      store.run('INSERT OR IGNORE INTO users VALUES(?,?,?,?,?,?,0,?)',`user-${s.student_id}`,s.student_id,password,s.student_id===students.find(st=>st.floor==='1')!.student_id?'FLOOR_REP':'STUDENT',s.student_id,s.student_id===students.find(st=>st.floor==='1')!.student_id?1:null,now());
       for(let i=1;i<=+s.violations_count;i++) {
         const vid=`history-violation-${s.student_id}-${i}`;
         store.run('INSERT OR IGNORE INTO violations VALUES(?,?,?,NULL,NULL,?)',vid,s.student_id,'Нарушение из исходного набора; подробности отсутствуют','historical');
@@ -67,8 +67,6 @@ export function seed(store: Store, sourceDir='data/source', demo=true) {
       store.run('INSERT OR IGNORE INTO chores(id,student_id,type_id,floor_id,description,due_at,classification,status,overdue_at,source) VALUES(?,?,?,?,?,?,?,?,?,?)',c.chore_id,c.student_id,types[c.chore_type],student.floor_id,'Исходные данные · ноябрь 2026',due,'MANDATORY',status,status==='OVERDUE'?due:null,'historical');
       store.award(c.student_id,status==='COMPLETED'?'ON_TIME_DUTY_COMPLETION':'OVERDUE_DUTY',`history-duty-${c.chore_id}`,c.chore_id);
     }
-    const rep=students.find(s=>s.floor==='1')!.student_id;
-    store.run("UPDATE users SET role='FLOOR_REP',assigned_floor=1 WHERE student_id=? AND role='STUDENT'",rep);
     for(const [username,role] of [['commandant','COMMANDANT'],['admin','ADMIN']]) store.run('INSERT OR IGNORE INTO users VALUES(?,?,?,?,NULL,NULL,0,?)',username,username,password,role,now());
     if(demo) {
       store.run('INSERT OR IGNORE INTO dormitories VALUES(?,?,1)','demo-2','Общежитие № 2 · демо');
