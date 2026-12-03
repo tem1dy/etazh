@@ -1,0 +1,14 @@
+node_modules/
+dist/
+data/*.sqlite*
+data/source/__MACOSX/
+.env
+test-results/
+playwright-report/
+*.log
+.runtime/
+.taste-skill/
+.impeccable/questions/
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/config.local.json
