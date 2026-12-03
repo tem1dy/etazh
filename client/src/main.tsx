@@ -7,13 +7,16 @@ import {
   Route,
   Routes,
   useNavigate,
+  useLocation,
 } from "react-router-dom";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import "@fontsource-variable/golos-text";
 import "./styles/app.css";
+import "./styles/etazh.css";
 import { api, type RecordData } from "./services/api";
 import { AppContext, type FormSpec } from "./layouts/context";
 import Shell from "./layouts/Shell";
+import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Queues from "./pages/Queues";
@@ -39,6 +42,36 @@ function Application() {
       null,
     );
   const navigate = useNavigate();
+  const pathname = useLocation().pathname;
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      "/": "Общежитие без лишнего ожидания",
+      login: "Вход",
+      dashboard: "Сегодня",
+      queues: "Пространства",
+      chores: "Дежурства",
+      ranking: "Рейтинг",
+      relocation: "Переселение",
+      profile: "Профиль",
+      notifications: "Уведомления",
+      reviews: "Проверка работ",
+      analytics: "Аналитика",
+      users: "Пользователи",
+      settings: "Настройки",
+      audit: "Журнал действий",
+      students: "Жители",
+      residents: "Жители этажа",
+      floor: "Мой этаж",
+      commandant: "Общежитие",
+      admin: "Управление",
+      dormitories: "Общежития",
+      violations: "Нарушения",
+    };
+    document.title =
+      "Этаж · " +
+      (titles[pathname === "/" ? "/" : pathname.split("/").at(-1)!] ||
+        "Пространство");
+  }, [pathname]);
   const refresh = async () => {
     try {
       setUser(await api("/auth/session"));
@@ -114,6 +147,7 @@ function Application() {
     >
       <MotionConfig reducedMotion="user">
         <Routes>
+          <Route path="/" element={<Landing />} />
           <Route
             path="/login"
             element={
@@ -124,7 +158,9 @@ function Application() {
                       ? "/commandant"
                       : user.role === "ADMIN"
                         ? "/admin"
-                        : "/dashboard"
+                        : user.role === "FLOOR_REP"
+                          ? "/floor"
+                          : "/dashboard"
                   }
                   replace
                 />
@@ -135,21 +171,6 @@ function Application() {
           />
           <Route element={guard()}>
             <Route element={<Shell />}>
-              <Route
-                index
-                element={
-                  <Navigate
-                    to={
-                      user?.role === "COMMANDANT"
-                        ? "/commandant"
-                        : user?.role === "ADMIN"
-                          ? "/admin"
-                          : "/dashboard"
-                    }
-                    replace
-                  />
-                }
-              />
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="queues" element={<Queues />} />
               <Route path="queues/:zoneId" element={<Queues />} />
@@ -159,7 +180,8 @@ function Application() {
               <Route path="notifications" element={<Notifications />} />
               <Route path="profile" element={<Profile />} />
               <Route element={guard(["FLOOR_REP"])}>
-                <Route path="floor" element={<FloorReports />} />
+                <Route path="floor" element={<Dashboard />} />
+                <Route path="floor/reviews" element={<Chores reviews />} />
                 <Route path="floor/residents" element={<Residents />} />
                 <Route path="floor/chores" element={<Chores />} />
                 <Route path="floor/queues" element={<Queues />} />
@@ -198,7 +220,11 @@ function Application() {
         <AnimatePresence>
           {toast && <Toast key={toast.message} {...toast} />}
         </AnimatePresence>
-        {form && <FormDialog spec={form} close={() => setForm(null)} />}
+        <AnimatePresence>
+          {form && (
+            <FormDialog key="form" spec={form} close={() => setForm(null)} />
+          )}
+        </AnimatePresence>
       </MotionConfig>
     </AppContext.Provider>
   );

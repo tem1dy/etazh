@@ -47,7 +47,7 @@ export const labels: Record<string, string> = {
   REJECTED: "Отклонено",
   CANCELLED: "Отменено",
   WAITING: "В очереди",
-  CALLED: "Ваша очередь",
+  CALLED: "Моя очередь",
   CONFIRMED: "Готовность подтверждена",
   EXPIRED: "Истекло",
   AVAILABLE: "Свободно",
@@ -82,9 +82,15 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string }) {
   return (
-    <button className={`button ${variant} ${className}`} {...props}>
+    <motion.button
+      className={`button ${variant} ${className}`}
+      whileHover={{ y: -1 }}
+      whileTap={{ scale: 0.98 }}
+      transition={{ duration: 0.13 }}
+      {...(props as any)}
+    >
       {children}
-    </button>
+    </motion.button>
   );
 }
 export function Status({ value }: { value: string }) {
@@ -115,11 +121,17 @@ export function Empty({
 }
 export function Loading() {
   return (
-    <div className="skeleton" aria-label="Загрузка" role="status">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="skeleton"
+      aria-label="Загрузка"
+      role="status"
+    >
       <div />
       <div />
       <div />
-    </div>
+    </motion.div>
   );
 }
 export function ErrorState({ message }: { message: string }) {
@@ -181,7 +193,6 @@ export function PageHead({
     <div className="page-head">
       <div>
         <h1>{title}</h1>
-        {description && <p>{description}</p>}
       </div>
       {action}
     </div>
@@ -236,6 +247,12 @@ export function Table({
   rows: RecordData[];
   keyField?: string;
 }) {
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const current = Math.min(page, pages);
+  const firstKey = rows[0]?.[keyField];
+  useEffect(() => setPage(1), [rows.length, firstKey]);
   return (
     <div className="table-scroll">
       <table>
@@ -247,18 +264,41 @@ export function Table({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => (
-            <tr key={row[keyField] || i}>
-              {columns.map((c) => (
-                <td key={c.key}>
-                  {c.render ? c.render(row) : (row[c.key] ?? "—")}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {rows
+            .slice((current - 1) * pageSize, current * pageSize)
+            .map((row, i) => (
+              <tr key={row[keyField] || i}>
+                {columns.map((c) => (
+                  <td key={c.key} data-label={c.label}>
+                    {c.render ? c.render(row) : (row[c.key] ?? "—")}
+                  </td>
+                ))}
+              </tr>
+            ))}
         </tbody>
       </table>
       {!rows.length && <Empty title="Записей пока нет" />}
+      {pages > 1 && (
+        <nav className="table-pagination" aria-label="Страницы таблицы">
+          <Button
+            variant="ghost"
+            disabled={current === 1}
+            onClick={() => setPage(current - 1)}
+          >
+            Назад
+          </Button>
+          <span aria-live="polite">
+            {current} из {pages}
+          </span>
+          <Button
+            variant="ghost"
+            disabled={current === pages}
+            onClick={() => setPage(current + 1)}
+          >
+            Далее
+          </Button>
+        </nav>
+      )}
     </div>
   );
 }
@@ -277,13 +317,17 @@ export function FormDialog({
     ref.current?.showModal();
   }, []);
   return (
-    <dialog
+    <motion.dialog
+      initial={{ opacity: 0, scale: 0.98, y: 6 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.98, y: 4 }}
+      transition={{ duration: 0.16 }}
       ref={ref}
       className="form-dialog"
       aria-labelledby="dialog-title"
       onCancel={(e) => {
-        if (busy) e.preventDefault();
-        else close();
+        e.preventDefault();
+        if (!busy) close();
       }}
       onClick={(e) => {
         if (e.target === ref.current && !busy) close();
@@ -387,7 +431,7 @@ export function FormDialog({
           </Button>
         </div>
       </form>
-    </dialog>
+    </motion.dialog>
   );
 }
 export function Toast({

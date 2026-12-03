@@ -21,6 +21,7 @@ import {
   ClipboardCheck,
   Flag,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { AppContext } from "./context";
 import { labels } from "../components/ui";
@@ -28,14 +29,16 @@ import { labels } from "../components/ui";
 export function Brand() {
   return (
     <span className="brand">
-      <span className="brand-mark">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span>
-        HIVE<span className="brand-light"> DORM</span>
-      </span>
+      <svg
+        className="etazh-mark"
+        width="29"
+        height="29"
+        viewBox="0 0 32 32"
+        aria-hidden="true"
+      >
+        <path fill="currentColor" d="M3 22h8v7H3zm9-9h8v16h-8zm9-10h8v26h-8z" />
+      </svg>
+      <span>Этаж</span>
     </span>
   );
 }
@@ -66,32 +69,32 @@ export default function Shell() {
     };
   }, [open, isMobile]);
   const student: Item[] = [
-    ["/dashboard", "Обзор", LayoutDashboard],
-    ["/queues", "Кухни и душевые", CookingPot],
+    ["/dashboard", "Сегодня", LayoutDashboard],
+    ["/queues", "Пространства", CookingPot],
     ["/chores", "Мои дежурства", ClipboardList],
     ["/ranking", "Рейтинг PTS", Trophy],
     ["/relocation", "Переселение", Building2],
-    ["/notifications", "Уведомления", Bell],
   ];
   const rep: Item[] = [
     ["/floor", "Мой этаж", Building2],
     ["/floor/residents", "Жители этажа", Users],
     ["/floor/chores", "Дежурства этажа", ClipboardList],
+    ["/floor/reviews", "Проверка работ", ClipboardCheck],
     ["/floor/queues", "Управление зонами", CookingPot],
     ["/floor/analytics", "Аналитика этажа", ChartNoAxesCombined],
   ];
   const command: Item[] = [
-    ["/commandant", "Обзор общежития", LayoutDashboard],
+    ["/commandant", "Общежитие", LayoutDashboard],
     ["/commandant/students", "Жители", Users],
     ["/commandant/chores", "Дежурства", ClipboardList],
     ["/commandant/reviews", "Проверка работ", ClipboardCheck],
     ["/commandant/violations", "Нарушения", Flag],
-    ["/commandant/queues", "Кухни и душевые", CookingPot],
+    ["/commandant/queues", "Пространства", CookingPot],
     ["/commandant/analytics", "Аналитика", ChartNoAxesCombined],
     ["/commandant/relocation", "Переселение", Building2],
   ];
   const admin: Item[] = [
-    ["/admin", "Обзор системы", LayoutDashboard],
+    ["/admin", "Управление", LayoutDashboard],
     ["/admin/users", "Пользователи", Users],
     ["/admin/dormitories", "Общежития и зоны", Building2],
     ["/admin/settings", "Правила и настройки", Settings2],
@@ -104,7 +107,9 @@ export default function Shell() {
       ? command
       : user.role === "ADMIN"
         ? admin
-        : student;
+        : user.role === "FLOOR_REP"
+          ? rep
+          : student;
   const renderNav = (items: Item[]) =>
     items.map(([path, label, Icon]) => (
       <NavLink
@@ -120,6 +125,14 @@ export default function Shell() {
             : "")
         }
       >
+        {(location.pathname === path ||
+          (path === "/queues" && location.pathname.startsWith("/queues/"))) && (
+          <motion.span
+            className="nav-indicator"
+            layoutId="nav-selected"
+            transition={{ duration: 0.18 }}
+          />
+        )}
         <Icon size={19} />
         <span>{label}</span>
         {path === "/notifications" && user.unread > 0 && (
@@ -139,7 +152,10 @@ export default function Shell() {
           aria-label="Закрыть навигацию"
         />
       )}
-      <aside
+      <motion.aside
+        initial={false}
+        animate={{ x: isMobile && !open ? "-105%" : 0 }}
+        transition={{ duration: 0.2, ease: "easeOut" }}
         ref={sidebar}
         inert={isMobile && !open}
         role={isMobile && open ? "dialog" : undefined}
@@ -181,38 +197,20 @@ export default function Shell() {
             <X />
           </button>
         </div>
-        <div className="dorm-switch">
-          <Building2 size={19} />
-          <div>
-            <strong>Общежитие СГТУ</strong>
-            <small>Саратов · 4 этажа</small>
-          </div>
-        </div>
-        <div className="nav-label">
-          {user.role === "STUDENT" || user.role === "FLOOR_REP"
-            ? "Личный кабинет"
-            : "Управление"}
-        </div>
         <nav>
           {renderNav(main)}
           {user.role === "FLOOR_REP" && (
             <>
-              <div className="nav-label">
-                Староста · {user.assigned_floor} этаж
-              </div>
-              {renderNav(rep)}
+              <div className="nav-label">Личное</div>
+              {renderNav(
+                student.filter(([path]) =>
+                  ["/dashboard", "/ranking", "/relocation"].includes(path),
+                ),
+              )}
             </>
           )}
         </nav>
         <div className="sidebar-bottom">
-          <div className="university">
-            <ShieldCheck size={21} />
-            <span>
-              СГТУ имени
-              <br />
-              Гагарина Ю. А.
-            </span>
-          </div>
           <Link
             to="/profile"
             className="profile-link"
@@ -235,7 +233,7 @@ export default function Shell() {
             <LogOut size={16} /> Выйти из аккаунта
           </button>
         </div>
-      </aside>
+      </motion.aside>
       <div className="workspace">
         <header className="topbar">
           <div className="topbar-left">
@@ -249,24 +247,11 @@ export default function Shell() {
             >
               <Menu />
             </button>
-            <span>
-              Кампус /{" "}
-              <b>
-                {user.student
-                  ? `${user.student.floor_id} этаж · комната ${user.student.room}`
-                  : labels[user.role]}
-              </b>
-            </span>
+            <Link to="/" className="mobile-only header-brand">
+              <Brand />
+            </Link>
           </div>
           <div className="topbar-right">
-            <span className="current-date">
-              {new Date().toLocaleDateString("ru-RU", {
-                timeZone: "Europe/Saratov",
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-            </span>
             <Link
               className="icon-button notification-button"
               aria-label="Уведомления"
@@ -285,12 +270,18 @@ export default function Shell() {
           </div>
         </header>
         <main id="content" tabIndex={-1}>
-          <Outlet />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.14 }}
+            >
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
         </main>
-        <footer className="workspace-footer">
-          <span>HIVE DORM · Университетское общежитие</span>
-          <span>Демонстрационные правила PTS</span>
-        </footer>
       </div>
     </div>
   );

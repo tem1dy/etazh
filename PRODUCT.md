@@ -1,4 +1,4 @@
-# HIVE DORM
+# Этаж
 <!-- impeccable:product-schema 1 -->
 
 ## Platform
@@ -14,10 +14,10 @@ SSTU dormitory residents, floor representatives, commandant and administrators. 
 Make shared facilities, responsibility points, duties and relocation decisions transparent and manageable.
 
 ## Capabilities and Constraints
-FIFO queues never use PTS priority. Commandants alone approve duty completion. Historical visits are event counts, never occupancy. SQLite is the sole database. One shared application with backend role permissions.
+FIFO queues never use PTS priority. Commandants and assigned-floor representatives approve other residents’ duties; self-approval is forbidden. Historical visits are event counts, never occupancy. SQLite is the sole database. One shared application with backend role permissions.
 
 ## Brand Commitments
-Russian interface, English technical documentation. HIVE DORM. User-specified warm white, charcoal and muted gold palette, Golos Text. Restrained university workspace, compact sidebar, no marketing landing page or decorative stock imagery.
+Russian interface, English technical documentation. Этаж. User-specified warm white, charcoal and muted gold palette, Golos Text. Restrained university workspace, compact navigation, a concise public landing page with an explicit illustrative product preview, and no stock imagery.
 
 ## Evidence on Hand
 User supplied data/source/01-smart-dorm: README and three unchanged CSVs. 72 students, 776 visits, 521 duties (403 completed, 118 overdue), November 2–29 2026, local Saratov time. No student names, passwords or completion timestamps.
@@ -27,3 +27,6 @@ Preserve provenance. Explain scores. Require human verification. Keep basic faci
 
 ## Accessibility & Inclusion
 Keyboard operation, visible focus, Cyrillic font, reduced motion and responsive layouts required by brief.
+
+## Redesign commitments
+The user explicitly requested progressive disclosure, fewer cards and labels, restroom availability with a private urgent-help flow, floor/weekday attendance filters, and total versus daily-average aggregation. Existing credentials, cookie identity and SQLite path remain compatible. Restroom records are application configuration and new usage only; there are no imported restroom visits.

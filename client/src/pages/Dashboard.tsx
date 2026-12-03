@@ -1,460 +1,440 @@
 import { useContext } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
+  ArrowUpRight,
+  ClipboardCheck,
   CookingPot,
   ShowerHead,
+  DoorOpen,
+  Users,
+  Settings2,
+  Building2,
+  ScrollText,
   Clock3,
   Trophy,
-  ClipboardCheck,
-  Users,
-  ShieldCheck,
-  ChevronRight,
-  CalendarDays,
-  Info,
+  Check,
 } from "lucide-react";
 import { AppContext } from "../layouts/context";
 import { useData } from "../hooks/useData";
 import {
   PageHead,
   Section,
-  Stat,
   Status,
   TextLink,
   DataState,
   Empty,
-  date,
+  datetime,
+  Button,
+  labels,
 } from "../components/ui";
-import { ActivityChart } from "../components/Charts";
-import type { RecordData } from "../services/api";
+import { AnimatedNumber } from "../components/Motion";
 import { FloorReportSection } from "./Management";
+import { RestroomFinder } from "../features/RestroomFinder";
+import type { RecordData } from "../services/api";
+export function Assistance() {
+  const { mutate } = useContext(AppContext),
+    requests = useData<RecordData[]>("/assistance", true);
+  const open = requests.data?.filter((r) => r.state === "OPEN") || [];
+  if (!open.length) return null;
+  return (
+    <Section title="Нужна помощь">
+      <div className="action-list">
+        {open.map((r) => (
+          <div key={r.id}>
+            <DoorOpen size={20} />
+            <span>
+              <strong>
+                {r.student_id} · {r.floor_id} этаж
+              </strong>
+              <small>Найти доступный туалет</small>
+            </span>
+            <Button
+              variant="secondary"
+              onClick={() => mutate(`/assistance/${r.id}/resolve`)}
+            >
+              Обработано
+            </Button>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
 export default function Dashboard() {
-  const { user } = useContext(AppContext);
-  const operational = ["COMMANDANT", "ADMIN"].includes(user.role);
-  const summary = useData("/analytics/overview");
-  const facilities = useData<RecordData[]>("/zones", true);
-  const chores = useData<RecordData[]>("/chores");
-  const points = useData("/points/me");
-  const ruleValue = (name: string) =>
-    points.data?.rules.find((r: RecordData) => r.id === name)?.amount;
-  const floor = user.student?.floor_id || 1;
-  const ownZones = facilities.data?.filter((z) => z.floor_id === floor) || [];
+  const { user } = useContext(AppContext),
+    location = useLocation();
+  const staff =
+    user.role === "COMMANDANT" ||
+    (user.role === "FLOOR_REP" && location.pathname.startsWith("/floor"));
+  const admin = user.role === "ADMIN";
+  const chores = useData<RecordData[]>("/chores"),
+    zones = useData<RecordData[]>("/zones", true);
+  const residents = useData<RecordData[]>(staff ? "/students" : "/ranking");
   const pending =
-    chores.data?.filter((c) => c.status === "PENDING_REVIEW") || [];
-  const current =
+    chores.data?.filter(
+      (c) => c.status === "PENDING_REVIEW" && c.student_id !== user.student_id,
+    ) || [];
+  const overdue =
+    chores.data?.filter(
+      (c) =>
+        c.overdue_at &&
+        !["COMPLETED", "CANCELLED"].includes(c.status) &&
+        (staff || c.student_id === user.student_id),
+    ) || [];
+  const upcoming =
     chores.data
       ?.filter(
         (c) =>
-          c.source === "application" &&
           c.student_id === user.student_id &&
+          !c.overdue_at &&
           !["COMPLETED", "CANCELLED"].includes(c.status),
       )
       .sort((a, b) => a.due_at.localeCompare(b.due_at)) || [];
-  const o = summary.data?.overview;
-  const base =
-    user.role === "COMMANDANT"
-      ? "/commandant"
-      : user.role === "ADMIN"
-        ? "/admin"
-        : "";
+  const mine = zones.data?.filter((z) => z.my_entry) || [];
+  const local =
+    zones.data?.filter(
+      (z) => z.floor_id === user.student?.floor_id && z.type !== "restroom",
+    ) || [];
+  const base = user.role === "COMMANDANT" ? "/commandant" : "/floor";
   return (
     <>
       <PageHead
         title={
-          operational
-            ? user.role === "ADMIN"
-              ? "Система под контролем"
-              : "Общежитие сегодня"
-            : `Хорошего дня, ${user.student_id}`
-        }
-        description={
-          operational
-            ? "Текущие задачи, общие пространства и жизнь общежития."
-            : "Всё важное о жизни в общежитии — здесь."
+          admin
+            ? "Управление"
+            : staff
+              ? user.role === "FLOOR_REP"
+                ? "Мой этаж"
+                : "Общежитие"
+              : "Сегодня"
         }
         action={
-          <div className="date-chip">
-            <CalendarDays size={17} />
-            {new Date().toLocaleDateString("ru-RU", {
-              timeZone: "Europe/Saratov",
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })}
-          </div>
+          !staff && !admin ? (
+            <Link className="balance-link" to="/ranking">
+              <Trophy size={18} />
+              <AnimatedNumber value={user.rank?.points || 0} /> PTS{" "}
+              <span>· {user.rank?.position || "—"} место</span>
+            </Link>
+          ) : undefined
         }
       />
-      <div className="overview-stats">
-        {operational ? (
-          <>
-            <Stat
-              label="Жителей"
-              value={o?.students ?? "—"}
-              detail="4 этажа · исходный набор"
-              icon={<Users size={18} />}
-            />
-            <Stat
-              label="Дежурств на проверке"
-              value={pending.length}
-              detail="Операционные записи"
-              icon={<ClipboardCheck size={18} />}
-            />
-            <Stat
-              label="Выполнено за ноябрь"
-              value={o ? `${o.completion_rate}%` : "—"}
-              detail={o ? `${o.completed} из ${o.duties} дежурств` : ""}
-            />
-            <Stat
-              label="Просрочено за ноябрь"
-              value={o?.overdue ?? "—"}
-              detail="Исторические дежурства"
-            />
-          </>
-        ) : (
-          <>
-            <Stat
-              label="Мой баланс"
-              value={
-                <>
-                  {user.rank?.points ?? 0}
-                  <span className="stat-unit">PTS</span>
-                </>
-              }
-              detail={<Link to="/profile">История начислений</Link>}
-              icon={<Trophy size={18} />}
-            />
-            <Stat
-              label="Позиция в рейтинге"
-              value={
-                <>
-                  <span className="stat-prefix">№</span>
-                  {user.rank?.position ?? "—"}
-                </>
-              }
-              detail={o ? `Среди ${o.students} жителей` : ""}
-            />
-            <Stat
-              label="Текущие дежурства"
-              value={current.length}
-              detail={
-                current.length
-                  ? `Ближайшее — ${date(current[0].due_at, true)}`
-                  : "Все текущие задачи завершены"
-              }
-            />
-            <Stat
-              label="Мой этаж"
-              value={
-                <>
-                  {floor}
-                  <span className="stat-unit">этаж</span>
-                </>
-              }
-              detail={`Комната ${user.student?.room || "—"}`}
-            />
-          </>
-        )}
-      </div>
-      <div className="dashboard-grid">
-        <div className="dashboard-main">
-          <Section
-            title={operational ? "Общие пространства" : "На моём этаже"}
-            aside={
-              <TextLink
-                to={
-                  user.role === "COMMANDANT" ? "/commandant/queues" : "/queues"
-                }
-              >
-                Все зоны
-              </TextLink>
-            }
-          >
-            <div className="facility-summary">
-              <div className="section-note">
-                <span className="live-dot" />
-                Текущий статус · обновление каждые 5 сек.
-              </div>
-              <DataState loading={facilities.loading} error={facilities.error}>
-                <div className="facility-pair">
-                  {ownZones.map((z) => (
-                    <Link
-                      className="facility-preview"
-                      to={`/queues/${z.id}`}
-                      key={z.id}
-                    >
-                      <span className={`facility-icon ${z.type}`}>
-                        {z.type === "kitchen" ? (
-                          <CookingPot size={24} />
-                        ) : (
-                          <ShowerHead size={24} />
-                        )}
-                      </span>
-                      <div className="facility-preview-info">
-                        <h3>{z.type === "kitchen" ? "Кухня" : "Душевая"}</h3>
-                        <span>
-                          {floor} этаж · {z.capacity}{" "}
-                          {z.capacity === 1 ? "место" : "места"}
-                        </span>
-                        <Status value={z.state} />
-                      </div>
-                      <ChevronRight size={18} />
-                      <div className="facility-preview-bottom">
-                        <span>
-                          <Users size={15} />
-                          {z.waiting} в очереди
-                        </span>
-                        <span>
-                          {z.state === "UNKNOWN"
-                            ? "Ожидает проверки"
-                            : z.estimate_minutes
-                              ? `≈ ${z.estimate_minutes} мин`
-                              : "Без ожидания"}
-                        </span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </DataState>
-              <div className="inline-note">
-                <Info size={16} />
-                <span>
-                  Занятость подтверждается вручную. История посещений не
-                  определяет, свободна ли зона сейчас.
-                </span>
-              </div>
-            </div>
-          </Section>
-          <Section
-            title={operational ? "Требуют внимания" : "Ближайшие дежурства"}
-            aside={
-              <TextLink
-                to={
-                  operational
-                    ? user.role === "ADMIN"
-                      ? "/admin/audit"
-                      : "/commandant/reviews"
-                    : "/chores"
-                }
-              >
-                {operational ? "Открыть" : "Все дежурства"}
-              </TextLink>
-            }
-          >
-            <DataState loading={chores.loading} error={chores.error}>
-              {(operational ? pending : current).length ? (
-                <div className="duty-preview-list">
-                  {(operational ? pending : current).slice(0, 3).map((c) => (
-                    <Link
-                      key={c.id}
-                      to={operational ? "/commandant/reviews" : "/chores"}
-                      className="duty-preview"
-                    >
-                      <div className="duty-date">
-                        <b>
-                          {new Date(c.due_at).toLocaleDateString("ru-RU", {
-                            day: "numeric",
-                            timeZone: "Europe/Saratov",
-                          })}
-                        </b>
-                        <span>
-                          {new Date(c.due_at).toLocaleDateString("ru-RU", {
-                            month: "short",
-                            timeZone: "Europe/Saratov",
-                          })}
-                        </span>
-                      </div>
-                      <div>
-                        <h3>{c.type_name}</h3>
-                        <p>
-                          {c.floor_id} этаж ·{" "}
-                          {operational
-                            ? c.student_id
-                            : c.id.startsWith("demo-")
-                              ? "Демонстрационное задание"
-                              : "Обязательное дежурство"}
-                        </p>
-                      </div>
-                      <Status value={c.status} />
-                      <ChevronRight size={17} />
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <Empty
-                  title={
-                    operational
-                      ? "Нет работ на проверке"
-                      : "Нет незавершённых дежурств"
-                  }
-                  body={
-                    operational
-                      ? "Новые отчёты появятся после отправки студентами."
-                      : "Дополнительные задания доступны в разделе дежурств."
-                  }
-                />
-              )}
-            </DataState>
-          </Section>
-          <Section
-            title="Когда здесь тише"
-            aside={<span className="period-label">2–29 ноября 2026</span>}
-          >
-            <div className="chart-intro">
-              <span>Зарегистрированные посещения по часам</span>
-              <div className="chart-legend">
-                <span>
-                  <i className="gold" />
-                  Кухня
-                </span>
-                <span>
-                  <i className="green" />
-                  Душевая
-                </span>
-              </div>
-            </div>
-            <DataState loading={summary.loading} error={summary.error}>
-              {summary.data && (
-                <>
-                  <ActivityChart data={summary.data.hourly} />
-                  <div className="recommendation">
-                    <Clock3 size={18} />
-                    <div>
-                      <strong>
-                        Меньше посещений:{" "}
-                        {summary.data.recommendations
-                          .map((r: RecordData) => r.label)
-                          .join(", ") || "нет данных"}
-                      </strong>
-                      <p>
-                        Рекомендация по истории. Текущее ожидание может
-                        отличаться.
-                      </p>
-                    </div>
-                  </div>
-                </>
-              )}
-            </DataState>
-          </Section>
-          {user.role === "COMMANDANT" && <FloorReportSection />}
-        </div>
-        <div className="dashboard-side">
-          {!operational ? (
-            <section className="points-feature">
-              <div className="points-feature-top">
-                <Trophy size={23} />
-                <span>Мой вклад в общежитие</span>
-              </div>
-              <strong>
-                {user.rank?.points ?? 0}
-                <small>PTS</small>
-              </strong>
-              <p>
-                Ответственность сегодня —<br />
-                выше приоритет завтра.
-              </p>
-              <div className="points-feature-divider" />
-              <div className="points-rule">
-                <span>Дежурство в срок</span>
-                <b>
-                  {ruleValue("ON_TIME_DUTY_COMPLETION") === undefined
-                    ? "—"
-                    : `+${ruleValue("ON_TIME_DUTY_COMPLETION")}`}
-                </b>
-              </div>
-              <div className="points-rule">
-                <span>Дополнительная помощь</span>
-                <b>
-                  {ruleValue("ADDITIONAL_DUTY_COMPLETION") === undefined
-                    ? "—"
-                    : `+${ruleValue("ADDITIONAL_DUTY_COMPLETION")}`}
-                </b>
-              </div>
-              <Link to="/ranking">
-                Мой рейтинг
-                <ChevronRight size={17} />
+      {admin ? (
+        <>
+          <div className="admin-actions">
+            {[
+              [
+                "/admin/users",
+                "Пользователи",
+                "Роли, старосты и доступ",
+                Users,
+              ],
+              [
+                "/admin/dormitories",
+                "Пространства",
+                "Зоны, этажи и места",
+                Building2,
+              ],
+              [
+                "/admin/settings",
+                "Настройки",
+                "Правила PTS и ограничения",
+                Settings2,
+              ],
+              [
+                "/admin/audit",
+                "Журнал действий",
+                "Изменения и основания",
+                ScrollText,
+              ],
+            ].map(([path, title, description, Icon]: any) => (
+              <Link to={path} key={path}>
+                <Icon size={25} />
+                <h2>{title}</h2>
+                <p>{description}</p>
+                <ArrowUpRight size={19} />
               </Link>
-            </section>
-          ) : (
-            <Section title="Итоги ноября">
-              <div className="mini-report">
-                <div>
-                  <span>Зарегистрировано посещений</span>
-                  <strong>{o?.visits ?? "—"}</strong>
+            ))}
+          </div>
+          <Section
+            title="Переселение"
+            aside={<TextLink to="/relocation">Рассмотреть заявки</TextLink>}
+          >
+            <p className="panel-description">
+              Решение учитывает рейтинг и доступные места.
+            </p>
+          </Section>
+        </>
+      ) : staff ? (
+        <>
+          <div className="attention-strip">
+            <Link to={`${base}/reviews`}>
+              <strong>{pending.length}</strong>
+              <span>на проверке</span>
+              <ArrowUpRight size={18} />
+            </Link>
+            <Link to={`${base}/chores?status=OVERDUE`}>
+              <strong>{overdue.length}</strong>
+              <span>незакрытых просрочек</span>
+              <ArrowUpRight size={18} />
+            </Link>
+            <Link
+              to={
+                user.role === "COMMANDANT"
+                  ? "/commandant/students"
+                  : "/floor/residents"
+              }
+            >
+              <strong>
+                {new Set(residents.data?.map((r) => r.room_id)).size}
+              </strong>
+              <span>заселённых комнат</span>
+              <ArrowUpRight size={18} />
+            </Link>
+          </div>
+          <div className="workspace-columns">
+            <div className="stack">
+              <Section
+                title="Ожидают проверки"
+                aside={<TextLink to={`${base}/reviews`}>Все работы</TextLink>}
+              >
+                <DataState loading={chores.loading} error={chores.error}>
+                  {pending.length ? (
+                    <div className="compact-duty-list">
+                      {pending.slice(0, 4).map((c) => (
+                        <Link key={c.id} to={`${base}/reviews`}>
+                          <ClipboardCheck size={20} />
+                          <span>
+                            <strong>{c.type_name}</strong>
+                            <small>
+                              {c.student_id} · {c.floor_id} этаж
+                            </small>
+                          </span>
+                          <Status value={c.status} />
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    <Empty title="Все работы проверены" />
+                  )}
+                </DataState>
+              </Section>
+              <Assistance />
+              <FloorReportSection />
+            </div>
+            <div className="stack">
+              <Section
+                title={
+                  user.role === "COMMANDANT" ? "Зоны по этажам" : "Зоны этажа"
+                }
+                aside={<TextLink to={`${base}/queues`}>Управлять</TextLink>}
+              >
+                <div className="operation-zones">
+                  {(user.role === "COMMANDANT"
+                    ? Array.from(
+                        new Set(zones.data?.map((z) => z.floor_id)),
+                      ).map((fid) => {
+                        const rows = zones.data!.filter(
+                          (z) => z.floor_id === fid,
+                        );
+                        return {
+                          id: String(fid),
+                          floor: rows[0].floor,
+                          floor_id: fid,
+                          type: "floor",
+                          state: rows.some((z) => z.state === "MAINTENANCE")
+                            ? "MAINTENANCE"
+                            : rows.every((z) => z.state === "UNKNOWN")
+                              ? "UNKNOWN"
+                              : rows.some((z) => z.state === "OCCUPIED")
+                                ? "OCCUPIED"
+                                : "AVAILABLE",
+                        };
+                      })
+                    : zones.data
+                  )?.map((z) => (
+                    <Link
+                      key={z.id}
+                      to={
+                        z.type === "floor"
+                          ? `/commandant/queues?floor=${z.floor_id}`
+                          : `/queues/${z.id}`
+                      }
+                    >
+                      <span>
+                        {z.type === "floor" ? (
+                          <Building2 size={18} />
+                        ) : z.type === "kitchen" ? (
+                          <CookingPot size={17} />
+                        ) : z.type === "shower" ? (
+                          <ShowerHead size={17} />
+                        ) : (
+                          <DoorOpen size={17} />
+                        )}
+                        <span>
+                          {z.type === "floor"
+                            ? `${z.floor} этаж`
+                            : z.type === "kitchen"
+                              ? "Кухня"
+                              : z.type === "shower"
+                                ? "Душевая"
+                                : "Туалет"}
+                          {z.type !== "floor" && <small>{z.floor} этаж</small>}
+                        </span>
+                      </span>
+                      <Status value={z.state} />
+                    </Link>
+                  ))}
                 </div>
-                <div>
-                  <span>Кухни</span>
-                  <b>{o?.kitchen ?? "—"}</b>
-                </div>
-                <div>
-                  <span>Душевые</span>
-                  <b>{o?.shower ?? "—"}</b>
-                </div>
-                <TextLink to={`${base}/analytics`}>Открыть аналитику</TextLink>
-              </div>
-            </Section>
-          )}
-          <Section title="Общежитие по этажам" className="floor-map">
-            <div className="floor-stack">
-              {[4, 3, 2, 1].map((f) => (
-                <Link
-                  key={f}
-                  to={
-                    user.role === "COMMANDANT"
-                      ? "/commandant/queues"
-                      : "/queues"
-                  }
-                  className={f === floor ? "my-floor" : ""}
-                >
-                  <b>
-                    {f}
-                    <small>этаж</small>
-                  </b>
-                  <span>
-                    {facilities.data
-                      ?.filter((z) => z.floor_id === f)
-                      .map((z) => (
-                        <span
-                          className={`zone-window ${z.state.toLowerCase()}`}
-                          key={z.id}
-                          title={`${z.name}: ${z.state === "UNKNOWN" ? "неизвестно" : z.state === "AVAILABLE" ? "свободно" : "занято"}`}
-                        >
+              </Section>
+              {user.role === "COMMANDANT" && (
+                <Link className="quiet-link" to="/commandant/relocation">
+                  <Building2 size={20} />
+                  <span>Переселение и свободные места</span>
+                  <ArrowUpRight size={18} />
+                </Link>
+              )}
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="student-overview">
+            <div className="stack">
+              <Section
+                title={mine.length ? "Моя очередь" : "Кухня и душевая"}
+                aside={<TextLink to="/queues">Все пространства</TextLink>}
+              >
+                <DataState loading={zones.loading} error={zones.error}>
+                  <div className="dashboard-zone-list">
+                    {(mine.length ? mine : local).map((z) => (
+                      <Link key={z.id} to={`/queues/${z.id}`}>
+                        <span className={`facility-icon ${z.type}`}>
                           {z.type === "kitchen" ? (
-                            <CookingPot size={18} />
+                            <CookingPot size={23} />
+                          ) : z.type === "shower" ? (
+                            <ShowerHead size={23} />
                           ) : (
-                            <ShowerHead size={18} />
+                            <DoorOpen size={23} />
                           )}
                         </span>
+                        <span className="dashboard-zone-name">
+                          <strong>
+                            {z.type === "kitchen"
+                              ? "Кухня"
+                              : z.type === "shower"
+                                ? "Душевая"
+                                : "Туалет"}
+                          </strong>
+                          <small>
+                            {z.my_entry
+                              ? z.my_entry.state === "WAITING"
+                                ? `Перед вами ${z.my_entry.people_ahead}`
+                                : `${z.floor} этаж`
+                              : z.waiting
+                                ? `${z.waiting} в очереди`
+                                : `${z.floor} этаж`}
+                          </small>
+                        </span>
+                        <Status value={z.my_entry?.state || z.state} />
+                        <ArrowUpRight size={17} />
+                      </Link>
+                    ))}
+                  </div>
+                </DataState>
+              </Section>
+              <RestroomFinder compact />
+              <Section
+                className="upcoming-panel"
+                title="Ближайшие дежурства"
+                aside={<TextLink to="/chores">Все дежурства</TextLink>}
+              >
+                <DataState loading={chores.loading} error={chores.error}>
+                  {upcoming.length ? (
+                    <div className="compact-duty-list">
+                      {upcoming.slice(0, 3).map((c) => (
+                        <Link key={c.id} to="/chores">
+                          <span className="duty-day">
+                            <b>
+                              {new Date(c.due_at).toLocaleDateString("ru-RU", {
+                                day: "numeric",
+                                timeZone: "Europe/Saratov",
+                              })}
+                            </b>
+                            <small>
+                              {new Date(c.due_at).toLocaleDateString("ru-RU", {
+                                month: "short",
+                                timeZone: "Europe/Saratov",
+                              })}
+                            </small>
+                          </span>
+                          <span>
+                            <strong>{c.type_name}</strong>
+                            <small>
+                              {c.id.startsWith("demo-")
+                                ? "Учебное задание"
+                                : datetime(c.due_at)}
+                            </small>
+                          </span>
+                          <Status value={c.status} />
+                        </Link>
                       ))}
-                  </span>
-                  {f === floor ? (
-                    <span className="floor-you">Ваш</span>
+                    </div>
                   ) : (
-                    <ChevronRight size={14} />
+                    <Empty title="Ближайших дежурств нет" />
                   )}
-                </Link>
-              ))}
+                </DataState>
+              </Section>
             </div>
-            <div className="floor-map-legend">
-              <span>
-                <i />
-                Свободно
-              </span>
-              <span>
-                <i className="unknown" />
-                Неизвестно
-              </span>
+            <div className="stack">
+              {overdue.length > 0 ? (
+                <Section
+                  className="overdue-panel"
+                  title="Нужно завершить"
+                  aside={
+                    overdue.length ? (
+                      <span className="count-label">{overdue.length}</span>
+                    ) : undefined
+                  }
+                >
+                  {overdue.length ? (
+                    <div className="overdue-list">
+                      {overdue.slice(0, 4).map((c) => (
+                        <Link key={c.id} to="/chores?status=OVERDUE">
+                          <Clock3 size={18} />
+                          <span>
+                            <strong>{c.type_name}</strong>
+                            <small>
+                              {c.source === "historical"
+                                ? "Просрочка из исходного набора"
+                                : `Срок: ${datetime(c.due_at)}`}
+                            </small>
+                          </span>
+                          <ArrowUpRight size={16} />
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    <Empty title="Нет незакрытых просрочек" />
+                  )}
+                </Section>
+              ) : (
+                <div className="clear-state">
+                  <Check size={18} />
+                  Просрочек нет
+                </div>
+              )}
+              <Link to="/relocation" className="relocation-shortcut">
+                <Building2 size={24} />
+                <h2>Переселение</h2>
+                <p>Доступные варианты и статус вашей заявки.</p>
+                <span>
+                  Посмотреть варианты <ArrowUpRight size={16} />
+                </span>
+              </Link>
             </div>
-          </Section>
-          <div className="policy-note">
-            <ShieldCheck size={22} />
-            <h3>Одинаковые правила для всех</h3>
-            <p>
-              Очередь движется по времени записи. Баллы PTS влияют только на
-              приоритет переселения.
-            </p>
-            <TextLink to="/relocation">О переселении</TextLink>
           </div>
-        </div>
-      </div>
+        </>
+      )}
     </>
   );
 }

@@ -360,14 +360,7 @@ export function FloorReportSection() {
             ))}
           </div>
         ) : (
-          <Empty
-            title="Сообщений пока нет"
-            body={
-              user.role === "FLOOR_REP"
-                ? "Сообщите о проблеме или предложите дополнительную работу для этажа."
-                : "Здесь появятся обращения старост."
-            }
-          />
+          <Empty title="Новых обращений нет" />
         )}
       </DataState>
     </Section>
@@ -396,7 +389,7 @@ export function FloorReports() {
         <ShieldCheck size={19} />
         <p>
           Староста подтверждает занятость зон, помогает с очередями и предлагает
-          работы. Проверку дежурств и начисления выполняет комендант.
+          работы. Староста проверяет чужие дежурства своего этажа.
         </p>
       </div>
     </>
@@ -546,6 +539,8 @@ export function AdminSettings() {
   const config = useData("/admin/settings");
   const settingNames: Record<string, string> = {
     shower_minutes: "Сеанс душевой, мин",
+    restroom_minutes: "Ориентир использования туалета, мин",
+    occupancy_report_minutes: "Актуальность сообщения о туалете, мин",
     kitchen_minutes: "Сеанс кухни, мин",
     confirmation_minutes: "Подтверждение готовности, мин",
     extra_points_monthly_limit: "Лимит дополнительных PTS в месяц",
@@ -694,21 +689,6 @@ export function Dormitories() {
       <DataState loading={data.loading} error={data.error}>
         {data.data && (
           <>
-            <div className="overview-stats three">
-              <Stat
-                label="Общежитий"
-                value={data.data.dormitories.length}
-                detail="Дополнительные общежития — демоданные"
-              />
-              <Stat
-                label="Этажей в исходном наборе"
-                value={data.data.floors.length}
-              />
-              <Stat
-                label="Комнат в исходном наборе"
-                value={data.data.rooms.length}
-              />
-            </div>
             <Section title="Общежития">
               <Table
                 rows={data.data.dormitories}
@@ -753,7 +733,60 @@ export function Dormitories() {
                 ]}
               />
             </Section>
-            <Section title="Кухни и душевые" className="mt">
+            <Section
+              title="Этажи"
+              className="mt"
+              aside={
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    form({
+                      title: "Добавить этаж",
+                      fields: [
+                        {
+                          name: "dormitory_id",
+                          label: "Общежитие",
+                          options: data.data.dormitories.map(
+                            (d: RecordData) => ({ value: d.id, label: d.name }),
+                          ),
+                        },
+                        {
+                          name: "number",
+                          label: "Номер этажа",
+                          type: "number",
+                          min: 1,
+                          max: 50,
+                        },
+                        {
+                          name: "reason",
+                          label: "Основание",
+                          type: "textarea",
+                        },
+                      ],
+                      submit: (v) => api("/admin/floors", "POST", v),
+                    })
+                  }
+                >
+                  Добавить этаж
+                </Button>
+              }
+            >
+              <Table
+                rows={data.data.floors}
+                columns={[
+                  { key: "number", label: "Этаж" },
+                  {
+                    key: "dormitory_id",
+                    label: "Общежитие",
+                    render: (f) =>
+                      data.data.dormitories.find(
+                        (d: RecordData) => d.id === f.dormitory_id,
+                      )?.name,
+                  },
+                ]}
+              />
+            </Section>
+            <Section title="Пространства" className="mt">
               <Table
                 rows={data.data.zones}
                 columns={[

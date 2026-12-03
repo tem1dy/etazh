@@ -13,6 +13,7 @@ import {
   Plus,
   ChevronRight,
 } from "lucide-react";
+import { Expandable } from "../components/Motion";
 import { AppContext } from "../layouts/context";
 import { api, type RecordData } from "../services/api";
 import { useData } from "../hooks/useData";
@@ -57,23 +58,17 @@ export function Ranking() {
             <span>PTS</span>
           </div>
         </div>
-        <div className="ranking-explainer">
-          <h3>Как определяется место</h3>
+        <Expandable title="Как определяется место">
           <p>
             PTS → меньше незакрытых просрочек → меньше нарушений → выше средний
             балл → ID студента.
           </p>
           <span>Одинаковые PTS могут давать разные позиции.</span>
-        </div>
+        </Expandable>
       </div>
-      <div className="notice">
-        <Info size={19} />
-        <p>
-          PTS не влияют на очередь в кухню и душевую. Высокое место в рейтинге
-          не гарантирует переселение: нужны свободные места и решение
-          администрации.
-        </p>
-      </div>
+      <p className="ranking-policy">
+        PTS учитываются при переселении и не меняют порядок очереди.
+      </p>
       <Section
         title="Жители общежития"
         aside={
@@ -116,23 +111,27 @@ export function Ranking() {
         </DataState>
       </Section>
       <Section title="За что начисляются PTS" className="mt">
-        <div className="rules-list">
-          {points.data?.rules.map((r: RecordData) => (
-            <div key={r.id}>
-              <span>{ruleLabels[r.id]}</span>
-              <b
-                className={r.amount > 0 ? "points-positive" : "points-negative"}
-              >
-                {signed(r.amount)} PTS
-              </b>
-            </div>
-          ))}
-        </div>
-        <p className="panel-description">
-          Демонстрационные правила, не официальная политика университета.
-          Исторически выполненные дежурства считаются своевременными: точных
-          времён выполнения в источнике нет.
-        </p>
+        <Expandable title="Правила начисления">
+          <div className="rules-list">
+            {points.data?.rules.map((r: RecordData) => (
+              <div key={r.id}>
+                <span>{ruleLabels[r.id]}</span>
+                <b
+                  className={
+                    r.amount > 0 ? "points-positive" : "points-negative"
+                  }
+                >
+                  {signed(r.amount)} PTS
+                </b>
+              </div>
+            ))}
+          </div>
+          <p className="panel-description">
+            Демонстрационные правила, не официальная политика университета.
+            Исторически выполненные дежурства считаются своевременными: точных
+            времён выполнения в источнике нет.
+          </p>
+        </Expandable>
       </Section>
     </>
   );
@@ -400,9 +399,6 @@ export function Profile() {
               ? `Этаж ${user.student.floor_id}, комната ${user.student.room}`
               : "СГТУ имени Гагарина Ю. А."}
           </p>
-          <span className="subtle">
-            Имена отсутствуют в исходном наборе — используется ID студента.
-          </span>
         </div>
         {user.student && (
           <div className="profile-balance">
@@ -416,24 +412,27 @@ export function Profile() {
       </div>
       {user.student && (
         <>
-          <div className="overview-stats three">
-            <Stat
-              label="Средний балл"
-              value={user.student.gpa.toFixed(2)}
-              icon={<GraduationCap size={18} />}
-            />
-            <Stat
-              label="Нарушений в исходных данных"
-              value={user.student.source_violations}
-              icon={<ShieldCheck size={18} />}
-            />
-            <Stat
-              label="Дежурств выполнено (источник)"
-              value={`${user.student.chores_completed_pct}%`}
-              detail="Не используется для повторного начисления PTS"
-              icon={<ClipboardList size={18} />}
-            />
-          </div>
+          <Expandable title="Данные профиля">
+            {" "}
+            <div className="overview-stats three">
+              <Stat
+                label="Средний балл"
+                value={user.student.gpa.toFixed(2)}
+                icon={<GraduationCap size={18} />}
+              />
+              <Stat
+                label="Нарушений в исходных данных"
+                value={user.student.source_violations}
+                icon={<ShieldCheck size={18} />}
+              />
+              <Stat
+                label="Дежурств выполнено (источник)"
+                value={`${user.student.chores_completed_pct}%`}
+
+                icon={<ClipboardList size={18} />}
+              />
+            </div>
+          </Expandable>
           <Section
             title="История PTS"
             aside={
@@ -500,12 +499,8 @@ export function Profile() {
                 </div>
               )}
             </DataState>
-            <div className="inline-note">
-              <Info size={17} />
-              <span>
-                Историческим дежурствам не назначено вымышленное время
-                выполнения. Дата в таблице — дата начисления баллов при импорте.
-              </span>
+            <div className="panel-description">
+              Дата операции — дата начисления, а не выполнения работы.
             </div>
           </Section>
         </>

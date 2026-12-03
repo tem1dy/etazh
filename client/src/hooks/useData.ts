@@ -1,8 +1,9 @@
-import { useEffect, useState, useCallback, useContext } from "react";
+import { useEffect, useState, useCallback, useRef, useContext } from "react";
 import { AppContext } from "../layouts/context";
 import { api } from "../services/api";
 export function useData<T = any>(path: string, poll = false) {
   const { revision } = useContext(AppContext);
+  const previous = useRef(path);
   const [data, setData] = useState<T | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
@@ -18,9 +19,12 @@ export function useData<T = any>(path: string, poll = false) {
   }, [path]);
   useEffect(() => {
     let alive = true;
-    setLoading(true);
+    if (previous.current !== path) {
+      setLoading(true);
+      setData(null);
+      previous.current = path;
+    }
     setError("");
-    setData(null);
     api<T>(path)
       .then((value) => {
         if (alive) setData(value);

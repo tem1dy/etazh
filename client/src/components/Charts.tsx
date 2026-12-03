@@ -1,3 +1,4 @@
+import { useReducedMotion } from "motion/react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -12,11 +13,12 @@ import {
 } from "recharts";
 import type { RecordData } from "../services/api";
 export function ActivityChart({ data }: { data: RecordData[] }) {
+  const reduce = useReducedMotion();
   return (
     <div
       className="chart"
       role="img"
-      aria-label="Число исторических посещений по часам"
+      aria-label="Зарегистрированные посещения по часам"
     >
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <BarChart
@@ -47,12 +49,26 @@ export function ActivityChart({ data }: { data: RecordData[] }) {
             }}
           />
           <Bar
+            isAnimationActive={!reduce}
+            animationDuration={400}
             dataKey="kitchen"
             name="Кухня"
             fill="#b49b66"
             radius={[3, 3, 0, 0]}
           />
+          {data.some((r) => r.restroom > 0) && (
+            <Bar
+              dataKey="restroom"
+              name="Туалеты"
+              fill="#666f60"
+              radius={[2, 2, 0, 0]}
+              isAnimationActive={!reduce}
+              animationDuration={400}
+            />
+          )}
           <Bar
+            isAnimationActive={!reduce}
+            animationDuration={400}
             dataKey="shower"
             name="Душевая"
             fill="#607867"
@@ -74,6 +90,7 @@ export function SimpleChart({
   name?: string;
   line?: boolean;
 }) {
+  const reduce = useReducedMotion();
   return (
     <div className="chart" role="img" aria-label={name}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -95,6 +112,8 @@ export function SimpleChart({
             />
             <Tooltip />
             <Line
+              isAnimationActive={!reduce}
+              animationDuration={400}
               type="monotone"
               dataKey={dataKey}
               name={name}
@@ -120,6 +139,8 @@ export function SimpleChart({
             />
             <Tooltip />
             <Bar
+              isAnimationActive={!reduce}
+              animationDuration={400}
               dataKey={dataKey}
               name={name}
               fill="#697e6b"
@@ -127,6 +148,61 @@ export function SimpleChart({
             />
           </BarChart>
         )}
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function FloorComparison({ data }: { data: RecordData[] }) {
+  const reduce = useReducedMotion();
+  return (
+    <div
+      className="chart"
+      role="img"
+      aria-label="Посещения по этажам и типам зон"
+    >
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        <BarChart data={data} margin={{ left: -25, right: 15, top: 10 }}>
+          <CartesianGrid vertical={false} stroke="#e9ebe5" />
+          <XAxis
+            dataKey="name"
+            axisLine={false}
+            tickLine={false}
+            tick={{ fontSize: 12, fill: "#62695f" }}
+          />
+          <YAxis
+            axisLine={false}
+            tickLine={false}
+            allowDecimals={false}
+            tick={{ fontSize: 12, fill: "#62695f" }}
+          />
+          <Tooltip />
+          <Bar
+            dataKey="kitchen"
+            name="Кухни"
+            fill="#b49b66"
+            radius={[2, 2, 0, 0]}
+            isAnimationActive={!reduce}
+            animationDuration={400}
+          />
+          <Bar
+            dataKey="shower"
+            name="Душевые"
+            fill="#607867"
+            radius={[2, 2, 0, 0]}
+            isAnimationActive={!reduce}
+            animationDuration={400}
+          />
+          {data.some((d) => d.restroom > 0) && (
+            <Bar
+              dataKey="restroom"
+              name="Туалеты"
+              fill="#666f60"
+              isAnimationActive={!reduce}
+              animationDuration={400}
+            />
+          )}
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

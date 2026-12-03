@@ -1,17 +1,17 @@
-# Authenticated workspace
+# Этаж workspace
 
-Mode: Operate. Scope: the shared Russian application shell and all role workspaces.
+Mode: Operate.
 
 ## Direction contract
 
-THESIS: Residence operations are understandable through current queue state, accountable duty approval and an explainable PTS ledger. The first screen serves everyday tasks.
+THESIS: Lead with the next useful action: a current queue, an upcoming duty, an outstanding obligation or an accountable review. Detailed records remain one disclosure away.
 
-OWN-WORLD: The user's charcoal, warm white and muted gold palette; locally bundled Golos Text; thin full borders, 12px surfaces and compact ruled rows. Green status always includes a text label.
+OWN-WORLD: Preserve the pinned warm white, charcoal and muted gold palette and locally bundled Golos Text. Use a geometric staircase logo, open ruled rows and restrained 6–10px controls; remove redundant context and footers.
 
-STORY: The resident sees their floor and responsibilities, opens a shared zone, joins and completes its queue workflow, then submits work for commandant review. Staff act within their roles and floors.
+STORY: Residents join fair queues, find a reported available restroom and submit work. Floor representatives approve other residents on their floor; commandants inspect and correct decisions.
 
-FIRST VIEWPORT: A 232px dark left navigation, shallow campus bar, 32px personal heading, a four-column summary, then current zone choices and the next duty. At mobile widths navigation becomes an inert closed drawer and the task columns stack. Queue position changes retain visual continuity; notification changes receive restrained feedback.
+FIRST VIEWPORT: A 216px navigation rail, sparse utility bar, single page title and a compact personal PTS/rank link. Student content starts with current zones, restroom search and duties. Mobile stacks tasks and turns navigation into a labelled drawer. State changes use short layout/opacity transitions and respect reduced motion.
 
-FORM: seed: none (pinned). The user requested a restrained professional university workspace, compact sidebar, Russian UI, Golos Text, and the explicit #F5F5F2 / #252A25 / #C6A45E palette.
+FORM: seed: none (pinned). The user explicitly requested a minimal redesign in the existing palette with progressive disclosure, the «Этаж» brand and architectural geometry.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

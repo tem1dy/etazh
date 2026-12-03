@@ -1,20 +1,20 @@
 import { useContext, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   CookingPot,
   ShowerHead,
+  DoorOpen,
   Users,
   Clock3,
   CalendarPlus,
   Settings2,
-  Info,
   Check,
   Play,
   Square,
-  X,
   ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { AppContext } from "../layouts/context";
 import { api, type RecordData } from "../services/api";
 import { useData } from "../hooks/useData";
@@ -27,38 +27,47 @@ import {
   Status,
   datetime,
 } from "../components/ui";
-
+import { Expandable } from "../components/Motion";
+import { RestroomFinder } from "../features/RestroomFinder";
+const names: Record<string, string> = {
+  kitchen: "Кухня",
+  shower: "Душевая",
+  restroom: "Туалет",
+};
 export default function Queues() {
-  const { user, mutate, form } = useContext(AppContext);
-  const { zoneId } = useParams(),
-    location = useLocation();
+  const { user, mutate, form } = useContext(AppContext),
+    { zoneId } = useParams(),
+    [params, setParams] = useSearchParams();
   const management = ["COMMANDANT", "FLOOR_REP"].includes(user.role);
   const zones = useData<RecordData[]>("/zones", true),
-    reservations = useData<RecordData[]>("/reservations", true);
-  const [floor, setFloor] = useState(String(user.student?.floor_id || "all")),
-    [type, setType] = useState("all"),
-    [busy, setBusy] = useState("");
-  const queue = useData(
-    zoneId ? `/zones/${zoneId}/queue` : "/auth/me",
-    !!zoneId,
-  );
+    floors = useData<RecordData[]>("/floors"),
+    reservations = useData<RecordData[]>("/reservations", true),
+    queue = useData(zoneId ? `/zones/${zoneId}/queue` : "/auth/me", !!zoneId);
+  const floor = params.get("floor") || String(user.student?.floor_id || "all"),
+    type = params.get("type") || "all";
+  const [busy, setBusy] = useState("");
   const filtered =
     zones.data?.filter(
       (z) =>
         (zoneId
           ? z.id === zoneId
           : floor === "all" || String(z.floor_id) === floor) &&
-        (type === "all" || z.type === type),
+        (zoneId || type === "all" || z.type === type),
     ) || [];
-  const act = async (path: string) => {
+  const update = (key: string, value: string) =>
+    setParams((p) => {
+      p.set(key, value);
+      return p;
+    });
+  async function act(path: string, body: unknown = {}) {
     setBusy(path);
-    await mutate(path);
+    await mutate(path, body);
     setBusy("");
-  };
-  function reservation(z: RecordData) {
+  }
+  function reserve(z: RecordData) {
     form({
       title: "Запись по времени",
-      description: `${z.name}. Сеанс ${z.session_minutes} минут. Время местное, Саратов (UTC+4).`,
+      description: `${z.name} · ${z.session_minutes} минут · время Саратов (UTC+4)`,
       fields: [
         { name: "starts_at", label: "Дата и время", type: "datetime-local" },
       ],
@@ -71,15 +80,14 @@ export default function Queues() {
   }
   function observe(z: RecordData) {
     form({
-      title: "Подтвердить состояние зоны",
-      description:
-        "Внесите фактическое наблюдение. Занятые места без онлайн-записи учитываются в очереди.",
+      title: "Состояние зоны",
+      description: z.name,
       fields: [
         {
           name: "state",
           label: "Состояние",
           options: [
-            { value: "AVAILABLE", label: "Открыта для использования" },
+            { value: "AVAILABLE", label: "Открыта" },
             { value: "UNKNOWN", label: "Неизвестно" },
             { value: "MAINTENANCE", label: "Обслуживание" },
           ],
@@ -94,10 +102,10 @@ export default function Queues() {
         },
         {
           name: "student_id",
-          label: "ID жителя (если известен)",
+          label: "ID жителя, если известен",
           required: false,
         },
-        { name: "reason", label: "Основание наблюдения", type: "textarea" },
+        { name: "reason", label: "Основание", type: "textarea" },
       ],
       submit: (v) =>
         api(`/zones/${z.id}/observe`, "POST", {
@@ -106,297 +114,323 @@ export default function Queues() {
         }),
     });
   }
+  const activeReservations =
+    reservations.data?.filter((r) =>
+      ["RESERVED", "ACTIVATED"].includes(r.status),
+    ) || [];
   return (
     <>
       {zoneId && (
         <Link className="back-link" to="/queues">
           <ChevronLeft size={16} />
-          Ко всем зонам
+          Пространства
         </Link>
       )}
       <PageHead
-        title={zoneId ? filtered[0]?.name || "Очередь зоны" : "Кухни и душевые"}
-        description="Выберите зону, займите очередь или запишитесь на удобное время."
+        title={zoneId ? filtered[0]?.name || "Очередь" : "Пространства"}
       />
-      <div className="notice">
-        <Info size={19} />
-        <p>
-          Занятость вводится вручную. «Неизвестно» означает, что состояние ещё
-          не подтверждено. Время ожидания — оценка.
-        </p>
-      </div>
+      {!zoneId && <RestroomFinder />}
       {!zoneId && (
-        <div className="toolbar">
+        <div className="toolbar space-toolbar">
           <div className="segmented" aria-label="Тип зоны">
             {[
-              ["all", "Все зоны"],
+              ["all", "Все"],
               ["kitchen", "Кухни"],
               ["shower", "Душевые"],
+              ["restroom", "Туалеты"],
             ].map(([value, label]) => (
               <button
                 key={value}
-                className={type === value ? "selected" : ""}
                 aria-pressed={type === value}
-                onClick={() => setType(value)}
+                className={type === value ? "selected" : ""}
+                onClick={() => update("type", value)}
               >
-                {label}
+                {type === value && (
+                  <motion.span
+                    className="tab-indicator"
+                    layoutId="facility-tab"
+                  />
+                )}
+                <span>{label}</span>
               </button>
             ))}
           </div>
           <label className="inline-field">
-            Этаж
-            <select value={floor} onChange={(e) => setFloor(e.target.value)}>
+            <span className="sr-only">Этаж</span>
+            <select
+              aria-label="Этаж"
+              value={floor}
+              onChange={(e) => update("floor", e.target.value)}
+            >
               <option value="all">Все этажи</option>
-              {[1, 2, 3, 4]
-                .filter(
-                  (f) => user.role !== "FLOOR_REP" || f === user.assigned_floor,
-                )
-                .map((f) => (
-                  <option key={f} value={f}>
-                    {f} этаж
-                  </option>
-                ))}
+              {floors.data?.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.number} этаж{f.is_demo ? " · демо" : ""}
+                </option>
+              ))}
             </select>
           </label>
         </div>
       )}
       <DataState loading={zones.loading} error={zones.error}>
-        <div className={`zone-grid ${zoneId ? "zone-grid-detail" : ""}`}>
-          {filtered.map((z) => (
-            <section className="zone-card" key={z.id}>
-              <div className="zone-card-head">
-                <span className={`facility-icon ${z.type}`}>
-                  {z.type === "kitchen" ? (
-                    <CookingPot size={25} />
-                  ) : (
-                    <ShowerHead size={25} />
-                  )}
-                </span>
-                <div>
-                  <h2>{z.type === "kitchen" ? "Кухня" : "Душевая"}</h2>
-                  <p>
-                    {z.floor_id} этаж · {z.capacity}{" "}
-                    {z.capacity === 1 ? "место" : "места"}
-                  </p>
-                </div>
-                <Status value={z.state} />
-              </div>
-              <div className="zone-readings">
-                <div>
-                  <Users size={17} />
-                  <span>В очереди</span>
-                  <b>{z.waiting}</b>
-                </div>
-                <div>
-                  <Clock3 size={17} />
-                  <span>Ожидание, оценка</span>
-                  <b>
-                    {["UNKNOWN", "MAINTENANCE"].includes(z.state)
-                      ? "—"
-                      : `≈ ${z.estimate_minutes} мин`}
-                  </b>
-                </div>
-                <div>
-                  <span>Занято мест</span>
-                  <b>
-                    {z.state === "UNKNOWN"
-                      ? "—"
-                      : `${z.occupancy} / ${z.capacity}`}
-                  </b>
-                </div>
-              </div>
-              {z.next_reservation && (
-                <p className="zone-next-reservation">
-                  Следующая запись: {datetime(z.next_reservation)}
-                </p>
-              )}
-              {z.my_entry ? (
-                <motion.div layout="position" className="my-queue">
-                  <Status value={z.my_entry.state} />
-                  {z.my_entry.state === "WAITING" && (
-                    <p>
-                      Перед вами: <strong>{z.my_entry.people_ahead}</strong> ·
-                      позиция <strong>{z.my_entry.position}</strong>
-                    </p>
-                  )}
-                  {["CALLED", "CONFIRMED"].includes(z.my_entry.state) && (
-                    <p>Начните до {datetime(z.my_entry.expires_at)}</p>
-                  )}
-                  <div className="button-row">
-                    {z.my_entry.state === "CALLED" && (
-                      <Button
-                        disabled={!!busy}
-                        onClick={() => act(`/queues/${z.my_entry.id}/confirm`)}
+        <div className="space-list">
+          <AnimatePresence initial={false}>
+            {filtered.map((z) => {
+              const entry = z.my_entry,
+                Icon =
+                  z.type === "kitchen"
+                    ? CookingPot
+                    : z.type === "shower"
+                      ? ShowerHead
+                      : DoorOpen;
+              return (
+                <motion.article
+                  className="space-row zone-card"
+                  key={z.id}
+                  layout="position"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <div className="space-row-main">
+                    <span className={`facility-icon ${z.type}`}>
+                      <Icon size={22} />
+                    </span>
+                    <div className="space-row-name">
+                      <h2>{names[z.type]}</h2>
+                      <span>{z.floor} этаж</span>
+                    </div>
+                    <Status value={z.state} />
+                    <span className="space-queue">
+                      <Users size={16} />
+                      {z.waiting} в очереди
+                    </span>
+                    <span className="space-wait">
+                      <Clock3 size={16} />
+                      {z.estimate_minutes === null
+                        ? "—"
+                        : `≈ ${z.estimate_minutes} мин`}
+                    </span>
+                    <div className="zone-actions">
+                      {!entry &&
+                        user.student_id &&
+                        (z.type === "restroom" ? (
+                          <Button
+                            disabled={
+                              !!busy ||
+                              z.state !== "AVAILABLE" ||
+                              z.available_capacity === 0
+                            }
+                            onClick={() => act(`/restrooms/${z.id}/start`)}
+                          >
+                            Занять место
+                          </Button>
+                        ) : (
+                          <>
+                            <Button
+                              disabled={!!busy || z.state === "MAINTENANCE"}
+                              onClick={() =>
+                                act("/queues/join", { zone_id: z.id })
+                              }
+                            >
+                              Встать в очередь
+                            </Button>
+                            <button
+                              className="icon-button"
+                              disabled={z.state === "MAINTENANCE"}
+                              aria-label={`Записаться по времени: ${z.name}`}
+                              onClick={() => reserve(z)}
+                            >
+                              <CalendarPlus size={19} />
+                            </button>
+                          </>
+                        ))}
+                      <Link
+                        to={`/queues/${z.id}`}
+                        className="text-link"
+                        aria-label={`Подробнее: ${z.name}`}
                       >
-                        <Check size={16} />Я готов
-                      </Button>
-                    )}
-                    {z.my_entry.state === "CONFIRMED" && (
-                      <Button
-                        disabled={!!busy}
-                        onClick={() => act(`/queues/${z.my_entry.id}/start`)}
-                      >
-                        <Play size={16} />
-                        Начать сеанс
-                      </Button>
-                    )}
-                    {z.my_entry.state === "IN_PROGRESS" ? (
-                      <Button
-                        disabled={!!busy}
-                        onClick={() => act(`/queues/${z.my_entry.id}/finish`)}
-                      >
-                        <Square size={16} />
-                        Завершить сеанс
-                      </Button>
-                    ) : (
-                      <Button
-                        disabled={!!busy}
-                        variant="secondary"
-                        onClick={() => act(`/queues/${z.my_entry.id}/cancel`)}
-                      >
-                        Выйти из очереди
-                      </Button>
-                    )}
+                        <span>Подробнее</span>
+                        <ChevronRight size={16} />
+                      </Link>
+                    </div>
                   </div>
-                </motion.div>
-              ) : (
-                <div className="zone-actions">
-                  {user.student_id && (
-                    <>
-                      <Button
-                        disabled={!!busy || z.state === "MAINTENANCE"}
-                        onClick={async () => {
-                          setBusy(z.id);
-                          await mutate("/queues/join", { zone_id: z.id });
-                          setBusy("");
-                        }}
-                      >
-                        {busy === z.id ? "Записываем…" : "Встать в очередь"}
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        aria-label={`Записаться по времени: ${z.name}`}
-                        disabled={z.state === "MAINTENANCE"}
-                        onClick={() => reservation(z)}
-                      >
-                        <CalendarPlus size={18} />
-                        Запись
-                      </Button>
-                    </>
+                  {entry && (
+                    <motion.div layout className="my-queue">
+                      <div>
+                        <Status value={entry.state} />
+                        {entry.state === "WAITING" && (
+                          <small>Перед вами: {entry.people_ahead}</small>
+                        )}
+                        {["CALLED", "CONFIRMED"].includes(entry.state) && (
+                          <small>Начните до {datetime(entry.expires_at)}</small>
+                        )}
+                      </div>
+                      <div className="button-row">
+                        {entry.state === "CALLED" && (
+                          <Button
+                            disabled={!!busy}
+                            onClick={() => act(`/queues/${entry.id}/confirm`)}
+                          >
+                            <Check size={16} />Я готов
+                          </Button>
+                        )}
+                        {entry.state === "CONFIRMED" && (
+                          <Button
+                            disabled={!!busy}
+                            onClick={() => act(`/queues/${entry.id}/start`)}
+                          >
+                            <Play size={16} />
+                            Начать сеанс
+                          </Button>
+                        )}
+                        {entry.state === "IN_PROGRESS" ? (
+                          <Button
+                            disabled={!!busy}
+                            onClick={() => act(`/queues/${entry.id}/finish`)}
+                          >
+                            <Square size={16} />
+                            Освободить
+                          </Button>
+                        ) : (
+                          <Button
+                            disabled={!!busy}
+                            variant="secondary"
+                            onClick={() => act(`/queues/${entry.id}/cancel`)}
+                          >
+                            Выйти из очереди
+                          </Button>
+                        )}
+                      </div>
+                    </motion.div>
                   )}
-                  {!zoneId && (
-                    <Link to={`/queues/${z.id}`} className="text-link">
-                      Подробнее
-                    </Link>
+                  {management && (
+                    <div className="zone-management">
+                      <Button variant="ghost" onClick={() => observe(z)}>
+                        <Settings2 size={16} />
+                        Уточнить занятость
+                      </Button>
+                      {z.type !== "restroom" && (
+                        <Button
+                          variant="ghost"
+                          onClick={() =>
+                            form({
+                              title: "Добавить жителя в очередь",
+                              fields: [
+                                { name: "student_id", label: "ID студента" },
+                              ],
+                              submit: (v) =>
+                                api("/queues/join", "POST", {
+                                  zone_id: z.id,
+                                  student_id: v.student_id,
+                                }),
+                            })
+                          }
+                        >
+                          Добавить жителя
+                        </Button>
+                      )}
+                    </div>
                   )}
-                </div>
-              )}
-              {management &&
-                ["COMMANDANT", "FLOOR_REP"].includes(user.role) && (
-                  <div className="zone-management">
-                    <Button variant="ghost" onClick={() => observe(z)}>
-                      <Settings2 size={16} />
-                      Уточнить занятость
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        form({
-                          title: "Добавить жителя в очередь",
-                          fields: [
-                            { name: "student_id", label: "ID студента" },
-                          ],
-                          submit: (v) =>
-                            api("/queues/join", "POST", {
-                              zone_id: z.id,
-                              student_id: v.student_id,
-                            }),
-                        })
-                      }
-                    >
-                      Добавить жителя
-                    </Button>
-                  </div>
-                )}
-              {z.state === "UNKNOWN" && (
-                <p className="zone-note">
-                  Очередь ожидает подтверждения состояния зоны старостой или
-                  комендантом.
-                </p>
-              )}
-            </section>
-          ))}
+                  {zoneId && (
+                    <Expandable title="Состояние и вместимость">
+                      <div className="zone-detail-readings">
+                        <span>
+                          Занято мест{" "}
+                          <strong>
+                            {z.occupied_capacity ?? "—"} / {z.capacity}
+                          </strong>
+                        </span>
+                        <span>
+                          Последнее сообщение{" "}
+                          <strong>
+                            {z.observed_at
+                              ? datetime(z.observed_at)
+                              : "Нет данных"}
+                          </strong>
+                        </span>
+                        {z.next_reservation && (
+                          <span>
+                            Следующая запись{" "}
+                            <strong>{datetime(z.next_reservation)}</strong>
+                          </span>
+                        )}
+                        <p>
+                          Занятость сообщают жители и сотрудники. Ожидание
+                          указано приблизительно.
+                        </p>
+                      </div>
+                    </Expandable>
+                  )}
+                </motion.article>
+              );
+            })}
+          </AnimatePresence>
         </div>
-        {!filtered.length && (
-          <Empty title="Зоны не найдены" body="Измените выбранные фильтры." />
-        )}
+        {!filtered.length && <Empty title="Зоны не найдены" />}
       </DataState>
       {zoneId && (
         <Section title="Очередь" className="mt">
           <DataState loading={queue.loading} error={queue.error}>
             {queue.data?.entries?.length ? (
               <div className="queue-list">
-                {queue.data.entries.map((entry: RecordData) => (
-                  <motion.div
-                    key={entry.id}
-                    layout="position"
-                    className={
-                      entry.is_me ? "queue-person is-me" : "queue-person"
-                    }
-                  >
-                    <b>{entry.position}</b>
-                    <span>
-                      {entry.is_me
-                        ? "Вы"
-                        : entry.student_id || "Житель общежития"}
-                    </span>
-                    <Status value={entry.state} />
-                    {management && entry.student_id !== user.student_id && (
-                      <Button
-                        variant="ghost"
-                        onClick={() =>
-                          form({
-                            title: "Исключение в очереди",
-                            fields: [
-                              {
-                                name: "reason",
-                                label: "Причина",
-                                type: "textarea",
-                              },
-                            ],
-                            submit: (v) =>
-                              api(
-                                `/queues/${entry.id}/${entry.state === "IN_PROGRESS" ? "finish" : "cancel"}`,
-                                "POST",
-                                v,
-                              ),
-                          })
-                        }
-                      >
-                        Завершить
-                      </Button>
-                    )}
-                  </motion.div>
-                ))}
+                <AnimatePresence initial={false}>
+                  {queue.data.entries.map((e: RecordData) => (
+                    <motion.div
+                      key={e.id}
+                      layout="position"
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -5 }}
+                      className={`queue-person ${e.is_me ? "is-me" : ""}`}
+                    >
+                      <b>{e.position}</b>
+                      <span>{e.is_me ? "Вы" : e.student_id || "Житель"}</span>
+                      <Status value={e.state} />
+                      {management && e.student_id !== user.student_id && (
+                        <Button
+                          variant="ghost"
+                          onClick={() =>
+                            form({
+                              title: "Завершить запись",
+                              fields: [
+                                {
+                                  name: "reason",
+                                  label: "Причина",
+                                  type: "textarea",
+                                },
+                              ],
+                              submit: (v) =>
+                                api(
+                                  `/queues/${e.id}/${e.state === "IN_PROGRESS" ? "finish" : "cancel"}`,
+                                  "POST",
+                                  v,
+                                ),
+                            })
+                          }
+                        >
+                          Завершить
+                        </Button>
+                      )}
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
               </div>
             ) : (
-              <Empty
-                title="Очередь пока пуста"
-                body="Запишитесь, чтобы занять место."
-              />
+              <Empty title="Очередь пока пуста" />
             )}
           </DataState>
         </Section>
       )}
-      <Section title="Записи по времени" className="mt">
-        <DataState loading={reservations.loading} error={reservations.error}>
-          {reservations.data?.filter((r) =>
-            ["RESERVED", "ACTIVATED"].includes(r.status),
-          ).length ? (
-            <div className="reservation-list">
-              {reservations.data
-                .filter((r) => ["RESERVED", "ACTIVATED"].includes(r.status))
-                .map((r) => (
+      <div className="mt">
+        <Expandable
+          title={`Записи по времени${activeReservations.length ? ` · ${activeReservations.length}` : ""}`}
+        >
+          <DataState loading={reservations.loading} error={reservations.error}>
+            {activeReservations.length ? (
+              <div className="reservation-list">
+                {activeReservations.map((r) => (
                   <div key={r.id}>
                     <CalendarPlus size={20} />
                     <span>
@@ -413,25 +447,42 @@ export default function Queues() {
                     </span>
                     <Status value={r.status} />
                     {r.status === "RESERVED" &&
-                      r.student_id === user.student_id && (
+                      (r.student_id === user.student_id || management) && (
                         <Button
                           variant="ghost"
-                          onClick={() => act(`/reservations/${r.id}/cancel`)}
+                          onClick={() =>
+                            r.student_id === user.student_id
+                              ? act(`/reservations/${r.id}/cancel`)
+                              : form({
+                                  title: "Отменить запись",
+                                  fields: [
+                                    {
+                                      name: "reason",
+                                      label: "Причина",
+                                      type: "textarea",
+                                    },
+                                  ],
+                                  submit: (v) =>
+                                    api(
+                                      `/reservations/${r.id}/cancel`,
+                                      "POST",
+                                      v,
+                                    ),
+                                })
+                          }
                         >
                           Отменить
                         </Button>
                       )}
                   </div>
                 ))}
-            </div>
-          ) : (
-            <Empty
-              title="Будущих записей нет"
-              body="Выберите зону и нажмите «Запись»."
-            />
-          )}
-        </DataState>
-      </Section>
+              </div>
+            ) : (
+              <Empty title="Будущих записей нет" />
+            )}
+          </DataState>
+        </Expandable>
+      </div>
     </>
   );
 }

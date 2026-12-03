@@ -7,6 +7,8 @@ import {
   Gift,
   Filter,
 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Expandable } from "../components/Motion";
 import { AppContext } from "../layouts/context";
 import { api, type RecordData } from "../services/api";
 import { useData } from "../hooks/useData";
@@ -27,12 +29,14 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
   const command = user.role === "COMMANDANT",
     floorView =
       user.role === "FLOOR_REP" && location.pathname.startsWith("/floor");
+  const reviewer = command || floorView;
+  const [params] = useSearchParams();
   const duties = useData<RecordData[]>("/chores"),
     pointConfig = useData("/points/me"),
     types = useData<RecordData[]>("/chore-types"),
     residents = useData<RecordData[]>(command ? "/students" : "/ranking");
-  const [source, setSource] = useState("application"),
-    [status, setStatus] = useState("all"),
+  const [source, setSource] = useState("active"),
+    [status, setStatus] = useState(params.get("status") || "all"),
     [type, setType] = useState("all"),
     [limit, setLimit] = useState(15),
     [busy, setBusy] = useState("");
@@ -41,7 +45,14 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
       (c) =>
         (reviews
           ? c.status === "PENDING_REVIEW"
-          : c.source === source && (status === "all" || c.status === status)) &&
+          : (source === "active"
+              ? !["COMPLETED", "CANCELLED"].includes(c.status)
+              : c.source === source) &&
+            (status === "all" ||
+              (status === "OVERDUE"
+                ? !!c.overdue_at &&
+                  !["COMPLETED", "CANCELLED"].includes(c.status)
+                : c.status === status))) &&
         (type === "all" || c.type_id === type) &&
         (command || floorView || c.student_id === user.student_id),
     ) || [];
@@ -143,43 +154,6 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
           ) : undefined
         }
       />
-      {!reviews && (
-        <div className="overview-stats three">
-          <Stat
-            label="Текущие задания"
-            value={
-              command || floorView
-                ? duties.data?.filter(
-                    (c) =>
-                      c.source === "application" &&
-                      !["COMPLETED", "CANCELLED"].includes(c.status),
-                  ).length || 0
-                : active.length
-            }
-            icon={<ClipboardList size={18} />}
-          />
-          <Stat
-            label="На проверке"
-            value={
-              duties.data?.filter((c) => c.status === "PENDING_REVIEW")
-                .length || 0
-            }
-            icon={<Clock3 size={18} />}
-          />
-          <Stat
-            label="Выполнено за ноябрь"
-            value={
-              duties.data?.filter(
-                (c) =>
-                  c.source === "historical" &&
-                  c.original_status === "COMPLETED",
-              ).length || 0
-            }
-            detail="Исходный исторический набор"
-            icon={<CheckCheck size={18} />}
-          />
-        </div>
-      )}
       <Section
         title={reviews ? "Ожидают решения" : "Список дежурств"}
         aside={
@@ -204,7 +178,8 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
           {!reviews && (
             <div className="segmented">
               {[
-                ["application", "Текущие"],
+                ["active", "Текущие"],
+                ["application", "Новые записи"],
                 ["historical", "История ноября"],
               ].map(([v, l]) => (
                 <button
@@ -302,8 +277,7 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
                   )}
                   {c.overdue_at && (
                     <p className="late-label">
-                      Срок был нарушен · {date(c.overdue_at)}. История просрочки
-                      сохраняется.
+                      Просрочено · {date(c.overdue_at)}.
                     </p>
                   )}
                   {c.evidence && (
@@ -317,7 +291,9 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
                     </div>
                   )}
                   {c.rejection_reason && (
-                    <p className="error">Доработка: {c.rejection_reason}</p>
+                    <p className="rejection-note">
+                      Доработка: {c.rejection_reason}
+                    </p>
                   )}
                   {c.source === "historical" &&
                     c.original_status === "COMPLETED" && (
@@ -327,7 +303,9 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
                       </p>
                     )}
                   <div className="chore-actions">
-                    {command && c.status === "PENDING_REVIEW" ? (
+                    {reviewer &&
+                    c.status === "PENDING_REVIEW" &&
+                    c.student_id !== user.student_id ? (
                       <>
                         <Button
                           disabled={busy === c.id}
@@ -419,7 +397,9 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
                       )}
                     {c.status === "COMPLETED" && c.approved_at && (
                       <small>
-                        Подтверждено комендантом {datetime(c.approved_at)}
+                        {c.approver_name || "Сотрудник"} ·{" "}
+                        {labels[c.approved_role] || "Проверяющий"} ·{" "}
+                        {datetime(c.approved_at)}
                       </small>
                     )}
                   </div>
@@ -445,7 +425,8 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
           </div>
         )}
       </Section>
-      {!command && !reviews && (
+      {reviewer && <ApprovalHistory />}
+      {!reviewer && !reviews && (
         <Section
           title="Помочь общежитию"
           className="mt"
@@ -455,7 +436,7 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
             Дополнительные задания вашего этажа. Месячный лимит —{" "}
             {pointConfig.data?.extra_monthly_limit ?? "—"} PTS; одновременно
             заданий — {pointConfig.data?.extra_active_limit ?? "—"}. Баллы
-            начисляются после проверки комендантом.
+            начисляются после проверки старостой или комендантом.
           </p>
           {extras.length ? (
             extras.map((c) => (
@@ -494,5 +475,76 @@ export default function Chores({ reviews = false }: { reviews?: boolean }) {
         </Section>
       )}
     </>
+  );
+}
+
+export function ApprovalHistory() {
+  const { user, form } = useContext(AppContext),
+    reviews = useData<RecordData[]>("/duty-reviews");
+  return (
+    <Section title="История проверок" className="mt">
+      <Expandable title="Показать решения">
+        <DataState loading={reviews.loading} error={reviews.error}>
+          {reviews.data?.length ? (
+            <div className="review-history">
+              {reviews.data.map((r) => (
+                <div key={r.id}>
+                  <span>
+                    <strong>
+                      {r.type_name} · {r.student_id}
+                    </strong>
+                    <small>
+                      {r.reviewer_name} · {labels[r.reviewer_role]} ·{" "}
+                      {datetime(r.created_at)}
+                    </small>
+                    {r.reason && <p>{r.reason}</p>}
+                  </span>
+                  <span>
+                    {r.decision === "APPROVED"
+                      ? "Принято"
+                      : r.decision === "REJECTED"
+                        ? "На доработку"
+                        : "Отменено"}
+                    {r.amount !== null && (
+                      <small>
+                        {r.amount > 0 ? "+" : ""}
+                        {r.amount} PTS
+                      </small>
+                    )}
+                  </span>
+                  {user.role === "COMMANDANT" &&
+                    r.decision === "APPROVED" &&
+                    !!r.can_revoke && (
+                      <Button
+                        variant="ghost"
+                        onClick={() =>
+                          form({
+                            title: "Исправить решение",
+                            description:
+                              "Начисление будет компенсировано. Работа вернётся на доработку.",
+                            fields: [
+                              {
+                                name: "reason",
+                                label: "Причина исправления",
+                                type: "textarea",
+                              },
+                            ],
+                            submit: (v) =>
+                              api(`/duty-reviews/${r.id}/revoke`, "POST", v),
+                          })
+                        }
+                      >
+                        Исправить
+                      </Button>
+                    )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Empty title="Решений пока нет" />
+          )}
+        </DataState>
+      </Expandable>
+    </Section>
   );
 }
