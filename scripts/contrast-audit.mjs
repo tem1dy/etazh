@@ -5,9 +5,11 @@ await page.goto("http://127.0.0.1:5173/login");
 await page.getByLabel("ID студента или логин").fill(process.argv[2] || "S002");
 await page.getByLabel("Пароль", { exact: true }).fill("HiveDemo!2026");
 await page.getByRole("button", { name: "Войти в кабинет" }).click();
-await page.waitForURL(url=>!url.pathname.includes("login"));
-if(process.argv[3]) await page.goto("http://127.0.0.1:5173"+process.argv[3]);
-await page.locator(".skeleton").waitFor({state:"detached"});
+await page.waitForURL((url) => !url.pathname.includes("login"));
+if (process.argv[3]) await page.goto("http://127.0.0.1:5173" + process.argv[3]);
+await page.waitForFunction(
+  () => document.querySelectorAll(".skeleton").length === 0,
+);
 console.log(
   JSON.stringify(
     await page.evaluate(() => {

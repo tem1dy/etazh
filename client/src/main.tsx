@@ -179,6 +179,7 @@ function Application() {
               <Route path="relocation" element={<Relocation />} />
               <Route path="notifications" element={<Notifications />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="analytics" element={<Analytics />} />
               <Route element={guard(["FLOOR_REP"])}>
                 <Route path="floor" element={<Dashboard />} />
                 <Route path="floor/reviews" element={<Chores reviews />} />

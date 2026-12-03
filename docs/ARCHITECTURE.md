@@ -1,6 +1,6 @@
 # Architecture
 
-HIVE DORM is a local monorepo with a single React application, Express server and SQLite database. Workspace dependencies are managed by the root package lock. The server runs under Node 24 with `node:sqlite`; `tsx` loads TypeScript. No external service is required at runtime.
+Этаж is a local monorepo with a single React application, Express server and SQLite database. Workspace dependencies are managed by the root package lock. The server runs under Node 24 with `node:sqlite`; `tsx` loads TypeScript. No external service is required at runtime.
 
 ## Request path
 
@@ -36,3 +36,13 @@ The deadline process recovers expired calls, reservations and overdue operationa
 ## Operational boundaries
 
 The current process is intentionally single-server. Synchronous SQLite transactions fit a 72-resident demonstration and avoid race-prone asynchronous check/write sequences. This architecture is not a claim of multi-instance throughput. Analytics calculate from actual stored events; they do not infer missing durations. Historical and application events are independently tagged. There are no scheduled external tasks or messages to third parties.
+
+## Redesign extensions
+
+The public `/` landing is independent of authentication. `/login` preserves the existing login flow; role workspaces remain directly routable. The minimal shell and `etazh.css` extend the existing React application. No database or authentication service was replaced, and no new runtime service was introduced.
+
+`services/restrooms.ts` provides nearest-floor lookup within the resident's dormitory and transactional immediate start. It uses existing zones, queue entries, usage sessions and application access logs. Active sessions are counted once even in multi-place rooms. Report freshness expires only idle restroom availability; it never terminates physical occupancy.
+
+Duty approvals and their review rows share the existing `BEGIN IMMEDIATE` transaction with the unique-key PTS award. Floor-representative scope checks both duty floor and resident floor and rejects self-review. Commandant revocation appends a compensating ledger row, reopens the duty and preserves every prior decision. A corrected resubmission receives a fresh decision; earlier ledger entries remain immutable.
+
+`assistance_requests` stores no medical or personal reason. Only the requesting resident and authorized scoped managers can retrieve the request. Analytics weekday/aggregation filters operate on stored local visit times; daily averages include zero-visit calendar days in the selected interval. Configured floors come from SQLite rather than a hardcoded four-floor selector.

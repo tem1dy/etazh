@@ -1,27 +1,40 @@
-# Independent visual review
+# Визуальный аудит «Этажа»
 
-Disposition: **ship**.
+Дата: 3 декабря 2026 года. Итог независимого повторного просмотра: **`disposition: ship`**.
 
-A fresh Impeccable reviewer inspected all ten supplied captures and a selected source sample: application shell, CSS, dashboard, queues, shared UI and entry point. The review did not repeat backend/browser tests and does not constitute a complete code, accessibility or security audit.
+## Свидетельства
+
+Отдельный проверяющий агент Impeccable просмотрел реальные production-снимки лендинга, кабинетов студента/старосты/коменданта, настроек администратора, подтверждения работы, поиска туалета и аналитики с фильтрами. Обязательные desktop/mobile-снимки открыты; дополнительные страницы управления и аналитики выбраны из полного набора `audit-*` и `mobile-*`.
+
+Первый результат был `disposition: recapture`: чрезмерно длинный мобильный снимок жителей повторял верх страницы после координаты 16384px. Список получил постраничный вывод по 20 записей; браузерный тест проходит до S072 и проверяет сброс страницы при поиске. Все снимки пересозданы, первая и последняя страницы списка отдельно просмотрены. Повторный аудит подтвердил исправление и дал `ship` без материальных замечаний.
 
 ## Persistence
 
-PRODUCT.md, DESIGN.md and the workspace direction contract exist. The brief pins an operational university product, compact navigation, Cyrillic typography and the charcoal / warm-white / gold palette. This was a code-led build without an approved image comp. No QUALITY BAR card or separate decision reference was provided, so comparison to one is not claimed.
-
-All ten required screenshots open correctly, show the named surface from the top and contain no blank or malformed regions: student desktop/mobile/tablet, login, commandant overview, representative workspace, administrator settings, analytics, queue session and student chores.
+PRODUCT.md и оба контракта поверхности существуют. Палитра, минимализм, структура лендинга и пример реального интерфейса заданы пользователем. Работа велась по коду, без утверждённого растрового макета. Дизайн-система актуализируется по реализованному каскаду, не по прежнему названию продукта.
 
 ## Fidelity
 
-Typography, surface treatment, background, hierarchy, task order, responsive structure and the pinned form match the brief in the reviewed evidence. Golos Text is locally loaded. Statuses have text labels; unknown occupancy is explicit. Desktop and mobile show queues and duties as operational tasks. Login remains an application sign-in surface. Analytics include actual-data labels, filters, legends and the limitations of historical visits. Differences in score between captures correspond to stages of the demonstration workflow.
+| Проверка | Результат |
+| --- | --- |
+| Типографика | Golos Text, согласованная кириллица и сдержанная иерархия |
+| Материалы | Настоящие элементы интерфейса, графики и геометрические пиктограммы; имитации физических материалов нет |
+| Цвет | Сохранены тёплый белый, угольный и приглушённый золотой |
+| Первый экран | Действия студента и проверки сотрудников имеют приоритет |
+| Мобильный вид | Навигация в панели, задачи в столбец, подписанные записи и доступные основные действия |
+| Достоверность | Демонстрационные данные обозначены; неизвестная занятость видима; статистика туалетов не выдумана |
 
 ## Ceiling
 
-The requested Operate direction is met in the presented captures: familiar navigation, readable states, coherent spacing, restrained motion and a functional floor diagram. Decorative illustration, texture and promotional choreography are unnecessary for this product. A separate reference-card comparison was unavailable.
+В рамках заданного минимального продуктового интерфейса достигнут. Добавление декора, фотографий или объёмных эффектов не требуется. Внешняя QUALITY BAR-карточка или макет для пиксельного сравнения не предоставлялись.
 
 ## Material fixes
 
-None required by the independent reviewer in the ten captures and sampled source. This disposition has that precise scope.
+Нет. Предыдущий дефект снимка устранён. В просмотренных материалах обязательных нарушений craft-floor не обнаружено.
 
 ## Keep
 
-Retain the queue/duty priority, explicit UNKNOWN state, distinction between historical activity and current occupancy, commandant verification, and text-labelled operational states.
+Сохранить простую иерархию, настоящий пример продукта, явное неизвестное состояние занятости и основные мобильные действия.
+
+## Границы заключения
+
+Это проверка агентом по скриншотам и выборочному исходному коду, не пользовательское исследование. Анимации оценены по коду и браузерным сценариям, статичные снимки не доказывают частоту кадров. Основной браузерный набор проверяет все 29 маршрутов, но независимый визуальный просмотр дополнительных страниц выборочный. Механический детектор до актуализации DESIGN.md выдал только advisory-расхождения со старой системой (134), без non-advisory; это не скрыто под утверждением о нулевом числе замечаний. Выборочная проверка контраста трёх экранов не нашла нарушений.

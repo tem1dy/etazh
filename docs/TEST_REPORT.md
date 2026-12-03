@@ -1,58 +1,54 @@
-# Test report
+# Отчёт о проверках «Этажа»
 
-Date: December 3, 2026, Saratov. Runtime: local Node 24.23.0. Browser: installed Microsoft Edge (Playwright, headless). The application was checked as a locally served production build; development startup was also exercised.
+Дата: 3 декабря 2026 года, Саратов. Локальный Node.js 24, Microsoft Edge через Playwright. Проверяется существующее приложение после редизайна, без сброса рабочей SQLite-базы.
 
-## Automated results
+## Итоги
 
-| Check | Result |
+| Проверка | Результат |
 | --- | --- |
-| `npm install` | Successful |
-| `npm run db:seed`, repeated | 72 students, 776 visits, 521 historical duties, 403 completed, 118 overdue; no duplicates |
-| `npm test` | **32 passed, 0 failed** |
-| `npm run build` | TypeScript check and Vite production build successful |
-| `npm run test:e2e` | **7 passed, 0 failed** |
-| `npm audit --omit=dev` | 0 known vulnerabilities at verification |
-| Frontend source design detector | `[]` |
-| Targeted computed text contrast | No findings on student dashboard, commandant analytics, administrator settings |
-| Archive/source byte comparison | All four files unchanged, SHA-256 recorded in DATABASE.md |
+| `npm test` | 45 успешно, 0 ошибок |
+| `npm run build` | TypeScript и production-сборка Vite успешно |
+| `npm run test:e2e` | 12 успешно, 0 ошибок |
+| Рабочие данные до/после миграций | Прежние строки сохранены, внешние ключи без нарушений |
+| Исходные исторические данные | 72 студента, 776 посещений, 521 дежурство; 403 выполнены, 118 просрочены |
+| Выборочный контраст текста | Нет замечаний на главной студента, аналитике коменданта, настройках администратора |
+| Механический дизайн-детектор | 134 advisory-расхождения с прежней дизайн-системой; 0 non-advisory |
 
-Production bundle is split into application, React runtime, Motion and chart chunks. No build chunk exceeds the default 500 KB warning threshold. Fonts are local WOFF2 assets. These are build checks, not a measured performance or accessibility certification.
+Тесты работают на отдельных SQLite-базах в памяти и временных каталогах. E2E запускает реальную production-сборку с временной базой на порту 3101. Рабочие пользователи, пароли, PTS и операции тестами не меняются.
 
-## Backend coverage
+## Серверные сценарии
 
-The 32 tests cover exact source counts and source IDs, 18 residents per floor, unknown historical completion timestamps, repeated import, role preservation, all 72 student logins and both employee accounts, bcrypt and hashed sessions, cookie flags, logout, CSRF origin rejection, direct API authorization, administrator/representative duty-approval rejection, cross-floor rejection, unknown physical occupancy, concurrent allocation, FIFO, duplicate entries and sessions, readiness expiry, manually observed occupancy, reservation overlap and activation priority, non-rewarded submission, one approval reward, delayed review protection, one overdue penalty, late completion, rejection/resubmission, extra-work limits, immutable/compensating ledger behavior, exact score initialization, ranking privacy, reviewed vacancy enforcement, exact analytics, rule versioning, session revocation, reports, close/reopen persistence, queue details and staff exception reasons, immutable historical outcomes after later completion, duplicate additional opportunities, cancellation, and separately versioned community-help rewards.
+Сохранены проверки импорта и его повторного запуска, исходных ID и отсутствующих времён выполнения, входа всех 72 студентов и сотрудников, bcrypt и хешей сеансов, cookie, выхода, защиты от межсайтовых изменений и отзыва сеансов. Проверяется RBAC напрямую через API.
 
-Databases are isolated in memory or temporary directories. The restart test closes and reopens a file-backed SQLite store and verifies operational state and historical counts. It does not merely test a frontend cache.
+Очереди: FIFO независимо от PTS, одновременное занятие, вместимость, дублирующая запись, подтверждение и срок вызова, ручные посетители, приоритет бронирования, пересечения, завершение и сохранение после перезапуска. Дежурства: отправка без награды, единичная просрочка и награда, защита от задержки проверки, возврат/повторная отправка, позднее выполнение, лимиты дополнительных работ, отмена и помощь сообществу. PTS: исходный расчёт без повторного вознаграждения агрегатов, неизменяемые проводки, компенсации и версии правил. Переселение: обязательная проверка и ограничение мест.
 
-## Browser coverage
+Новые проверки: староста подтверждает чужую работу своего этажа; не может проверить себя, другой этаж, изменить PTS или глобальные полномочия; возврат требует причины. Одновременное подтверждение старостой и комендантом создаёт одну награду и одну запись решения. Отмена комендантом компенсирует PTS один раз и допускает корректное повторное выполнение.
 
-1. Student signs in, sees real account data, joins/leaves a queue, makes/cancels a reservation, submits a duty, and submits a relocation application.
-2. Commandant approves the student's work, confirms zone occupancy, reviews and approves relocation, opens real analytics and filters kitchen visits to 427.
-3. Another student receives the live call, confirms readiness, starts a session, reloads the browser, and finishes the persisted session.
-4. Floor representative reports a problem and sees exactly 18 scoped residents, without unrelated-floor residents.
-5. Administrator changes a rule, assigns a representative, and verifies both changes in the audit log.
-6. All 27 specified authenticated routes are opened under the appropriate roles; no page runtime errors, API failures, console errors or document overflow occur.
-7. Student dashboard is exercised at 1440, 1024, 768, 390 and 320 px, plus mobile menu navigation, keyboard focus and reduced-motion rendering.
+Туалеты: исходное UNKNOWN, отсутствие исторической статистики и выдуманного ожидания, ближайший этаж, исключение обслуживания, без записи и PTS, конкурентная вместимость, несколько мест без двойного учёта сеанса, завершение старостой своего сеанса на другом этаже, приватная помощь без причины и прерывания занятых сеансов, устаревшие сообщения и просроченная оценка без автоматического освобождения.
 
-Browser tests run sequentially as an explicit demonstration workflow in a fresh temporary database on port 3101. They do not modify the working database. Screenshots wait for font loading and toast dismissal and capture the full document from the top. Traces and failure screenshots are retained only for failures under ignored `test-results/`.
+Аналитика сравнивается непосредственно с CSV: суммы, фильтры этажа/типа/даты/дня недели, деление на календарные дни, часы пик и тихие часы. Дополнительно проверено ночное событие в 00:15 и отсутствие нулевых «часов пик». Новый настроенный этаж появляется без выдуманных посещений.
 
-## Visual evidence
+## 12 браузерных сценариев
 
-| Screenshot | Verified surface |
-| --- | --- |
-| `screenshots/login-desktop.png` | Sign-in and university identity |
-| `screenshots/student-desktop.png` | Current facilities, duties, score and real activity chart |
-| `screenshots/student-mobile.png` | 390px stacked workspace |
-| `screenshots/student-tablet.png` | 768px workspace |
-| `screenshots/student-chores.png` | Submitted duty and verification state |
-| `screenshots/queue-session.png` | Active persisted usage session |
-| `screenshots/commandant-desktop.png` | Commandant overview and review request |
-| `screenshots/floor-desktop.png` | Representative scope and actual report |
-| `screenshots/analytics-desktop.png` | Exact imported counts, distributions, heatmap and fairness |
-| `screenshots/admin-settings.png` | Configurable, versioned demonstration rules |
+1. Студент: вход, очередь, запись, отправка дежурства, заявка на переселение.
+2. Комендант: подтверждение работы, занятости и переселения; аналитика кухни даёт 427 исходных посещений.
+3. Студент: вызов, готовность, начало, перезагрузка и завершение сохранённого сеанса.
+4. Староста: ровно 18 жителей своего этажа, сообщение о проблеме и предложение работы.
+5. Администратор: изменение правила, назначение старосты и аудит.
+6. Все 29 маршрутов четырёх ролей на desktop: без ошибок JS, API, консоли и горизонтального переполнения.
+7. Главная студента на 320–1920px, мобильное меню, клавиатура и reduced motion.
+8. Лендинг на 360, 390, 768, 1280, 1920px, вкладки и переход ко входу.
+9. Староста принимает работу, комендант видит автора/роль/PTS и отменяет решение с компенсацией.
+10. Занятый местный туалет, свободная альтернатива второго этажа, начало/завершение без PTS и приватная просьба помощи.
+11. Аналитика этажа, дня недели и среднего; честное отсутствие исторических данных туалета и одно новое событие.
+12. Все 29 маршрутов на 390px, обычная анимация мобильного меню, отсутствие ошибок/переполнения; переход на последнюю страницу жителей до S072 и сброс пагинации поиском S001.
 
-The visual pass corrected small metadata, text contrast, mobile sidebar focus, ambiguous dropdown labels and a mobile stretching/clipping defect. The final screenshots reflect the corrected build. Review disposition is recorded separately in VISUAL_REVIEW.md.
+Снимки сохраняются после загрузки шрифтов и исчезновения toast, с начала документа. При визуальном аудите обнаружен дефект длинного мобильного снимка списка жителей; добавлены постраничный вывод и проверка последней страницы, снимки пересозданы.
 
-## Limits of verification
+## Скриншоты
 
-The browser suite validates the Chromium/Edge engine, not Safari or Firefox. It does not simulate physical dormitory use, university authentication, human task verification, long-running load, hardware access, or multi-instance deployment. No real student identity was introduced. Current operational data and demo vacancies remain distinct from the original CSV. See README.md for actual MVP scope and known limitations.
+Все итоговые изображения — в [screenshots/etazh](screenshots/etazh). Ключевые: `landing-1280.png`, `landing-390.png`, `student-desktop.png`, `student-mobile.png`, `floor-desktop.png`, `commandant-desktop.png`, `admin-settings.png`, `representative-approval.png`, `restroom-search.png`, `restroom-mobile.png`, `analytics-filtered.png`. Файлы `audit-*` и `mobile-*` документируют все маршруты. Более ранние изображения в корне screenshots относятся к предыдущей версии проекта.
+
+## Границы проверки
+
+Проверен Edge/Chromium, без Safari/Firefox, длительной нагрузки и реального физического использования общежития. Оценки занятости не подтверждены датчиками. Проверка контраста выборочная, не полный аудит WCAG. Результат независимого визуального просмотра — в VISUAL_REVIEW.md. Сохранность рабочей базы — в DATA_PRESERVATION.json.

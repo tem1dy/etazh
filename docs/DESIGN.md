@@ -1,19 +1,31 @@
-# Interface design
+# Дизайн «Этажа»
 
-The application follows the user's palette, Cyrillic typography and operational priorities. The canonical reusable system is [../DESIGN.md](../DESIGN.md).
+Каноническая система фактически реализованных стилей — [DESIGN.md](../DESIGN.md). Редизайн расширяет существующее приложение; палитра тёплого белого, угольного и приглушённого золотого сохранена. Кириллический Golos Text поставляется локально, пиктограммы — Lucide, знак — геометрическая лестница.
 
-## Applied design guidance
+## Применённые навыки
 
-The requested skills were inspected, installed and read from [Impeccable](https://github.com/pbakaus/impeccable), [Taste Skill](https://github.com/leonxlnx/taste-skill), and [Motion Framer](https://github.com/freshtechbro/claudedesignskills/blob/main/.claude/skills/motion-framer/SKILL.md), together with the local frontend-design-pro skill.
+Прочитаны и использованы [Impeccable](https://github.com/pbakaus/impeccable), [Taste Skill](https://github.com/leonxlnx/taste-skill) и [Motion Framer](https://github.com/freshtechbro/claudedesignskills/blob/main/.claude/skills/motion-framer/SKILL.md), а также frontend-design-pro.
 
-Impeccable's Operate guidance informed the shared navigation, restrained status vocabulary, actual task-first screens and finish review. Taste guidance informed consistent content edges, deliberate typography, coherent controls, direct copy and real browser checks. Its promotional hero, photography and full-screen marketing prescriptions were intentionally not applied: the user explicitly requested an authenticated university application with no landing page. Motion guidance is implemented in queue-position layout continuity and notification feedback, with reduced-motion support. No perpetual decorative animation or scroll choreography is used.
+Impeccable Operate определяет приоритет задач, короткие подписи, раскрытие второстепенных данных и отдельную итоговую проверку. Taste применён к типографике, общим краям, ритму и реальным браузерным проверкам. Пользовательский запрос определяет палитру и лаконичный лендинг с настоящим примером интерфейса; фотографии, выдуманное социальное доказательство и промостатистика не добавлены. Motion используется для обратной связи и сохранения контекста при изменениях.
 
-The design-intelligence search was run before implementation. Its generic promotional suggestions were subordinated to the explicit brief. The authored direction is charcoal navigation, warm white operational surfaces, compact rows, muted gold responsibility cues and restrained green status/data colors. Golos Text is locally bundled. Historical data, current occupancy and recommendations have separate labels.
+## Интерфейс
 
-## Verification
+Оболочка содержит навигацию 216px, компактную служебную строку и один заголовок страницы. Повторяющиеся сведения об этаже и комнате перенесены в профиль. Главный экран студента показывает пространства, текущую очередь, поиск туалета, просрочки, ближайшие дежурства и компактные PTS/место. Староста и комендант видят действия по проверке, обращениям и занятости. Администратор получает прямой доступ к управлению.
 
-Real production pages were captured in Microsoft Edge. Student layouts were exercised at 1440, 1024, 768, 390 and 320 pixels. The mobile sidebar has an explicit state, inert closed content, keyboard focus containment and Escape handling. Native dialogs provide focus containment and labelled fields. Tables scroll within their container. No horizontal document overflow was found in the tested routes and viewport set.
+Подробности очереди, журнал решений, дополнительные фильтры, методика рейтинга и сведения профиля раскрываются по запросу. Таблицы выводят по 20 записей; на телефоне каждая запись становится подписанной группой строк. Поиск применяется ко всему набору. При фильтрации страница сбрасывается, записи не пропадают из доступа.
 
-The source design detector returned `[]` for the frontend before the final targeted fixes. Computed text contrast was audited on the student dashboard, commandant analytics and administrator settings. Muted text was darkened where required. `scripts/contrast-audit.mjs` supports repeating that check against the development server (`node scripts/contrast-audit.mjs commandant /commandant/analytics`). It checks rendered text colors against flat ancestor backgrounds and is a targeted check, not a complete accessibility certification.
+Лендинг `/` состоит из короткого вступления, примера продукта и пяти функциональных вкладок. Демонстрационные данные обозначены как учебные и синтетические. `/login` содержит только необходимое для входа.
 
-Screenshots are real browser captures of the labelled demonstration workflow. They are not mockups, generated illustrations, or substitutes for application functionality.
+## Движение и доступность
+
+Используются короткие переходы страниц, индикатора навигации и вкладок, диалогов, раскрытий, позиции/вставки/удаления очереди, уведомлений, загрузки и счётчика PTS. На лендинге есть начальная последовательность и одно появление при прокрутке. Графики имеют конечные переходы. `prefers-reduced-motion` учитывается общим MotionConfig и настройками графиков; непрерывной декоративной анимации нет.
+
+Мобильное меню имеет состояние inert, удержание фокуса и Escape. Диалоги используют нативный `<dialog>`. Кнопки и поля имеют доступные подписи и видимый фокус. Проверены ширины 320, 360, 390, 768, 1024, 1280, 1440 и 1920px для соответствующих сценариев.
+
+## Подтверждение
+
+Скриншоты `docs/screenshots/etazh` получены из настоящей production-сборки в Microsoft Edge: шрифты загружены, уведомления скрыты перед съёмкой, документ начинается сверху. Изображения демонстрируют изолированный тестовый сценарий, а не новые факты исходного CSV. Все 29 маршрутов открывались на desktop и mobile с проверкой переполнения и ошибок.
+
+Первый запуск механического детектора выявил только advisory-расхождения с прежней DESIGN.md (42 цвета, 85 размеров текста, 7 скруглений), без обязательных нарушений. Это не результат «без замечаний»: значения и новый каскад отдельно проверены при актуализации дизайн-системы. Выборочная проверка вычисленного контраста не выявила нарушений на главной студента, аналитике коменданта и настройках администратора. Она не заменяет полную сертификацию доступности.
+
+Результат независимого визуального просмотра и исправления зафиксированы в [VISUAL_REVIEW.md](VISUAL_REVIEW.md).

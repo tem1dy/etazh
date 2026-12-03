@@ -74,6 +74,7 @@ export default function Shell() {
     ["/chores", "Мои дежурства", ClipboardList],
     ["/ranking", "Рейтинг PTS", Trophy],
     ["/relocation", "Переселение", Building2],
+    ["/analytics", "Аналитика", ChartNoAxesCombined],
   ];
   const rep: Item[] = [
     ["/floor", "Мой этаж", Building2],

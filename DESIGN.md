@@ -1,44 +1,47 @@
 ---
-name: HIVE DORM
-description: A restrained university workspace for accountable residence operations.
+name: Этаж
+description: A restrained university workspace for shared spaces and accountable responsibilities.
 colors:
   warm-white: "#f5f5f2"
   ink: "#252a25"
   muted: "#62695f"
   secondary-ink: "#5c6852"
+  surface: "#ffffff"
   border: "#e1e2db"
+  row-rule: "#e8ebe2"
   gold: "#c6a45e"
   green: "#247858"
   red: "#b93838"
-  surface: "#ffffff"
-  quiet-surface: "#f8f9f4"
   warning-ink: "#77602b"
-  sidebar-muted: "#b4beaa"
   focus: "#8e7136"
-  points-surface: "#303b2e"
+  sidebar-text: "#c5ccbe"
+  sidebar-muted: "#b4beaa"
+  nav-selected: "#454738"
+  nav-selected-text: "#f2dfb6"
+  filter-track: "#e8ebe2"
 typography:
   display:
     fontFamily: '"Golos Text Variable", "Segoe UI", sans-serif'
     fontSize: "3.5rem"
     fontWeight: 450
-    lineHeight: 1.1
-    letterSpacing: "-0.05em"
+    lineHeight: 1.12
+    letterSpacing: "-0.04em"
   headline:
     fontFamily: '"Golos Text Variable", "Segoe UI", sans-serif'
-    fontSize: "2rem"
-    fontWeight: 600
+    fontSize: "1.875rem"
+    fontWeight: 550
     lineHeight: 1.2
-    letterSpacing: "-0.035em"
+    letterSpacing: "-0.03em"
   title:
     fontFamily: '"Golos Text Variable", "Segoe UI", sans-serif'
-    fontSize: "1.125rem"
-    fontWeight: 600
+    fontSize: "1.0625rem"
+    fontWeight: 550
     lineHeight: 1.4
     letterSpacing: "-0.02em"
   subheading:
     fontFamily: '"Golos Text Variable", "Segoe UI", sans-serif'
     fontSize: "1rem"
-    fontWeight: 550
+    fontWeight: 500
     lineHeight: 1.45
   body:
     fontFamily: '"Golos Text Variable", "Segoe UI", sans-serif'
@@ -54,12 +57,19 @@ typography:
     fontFamily: '"Golos Text Variable", "Segoe UI", sans-serif'
     fontSize: "0.8125rem"
     fontWeight: 500
+  button:
+    fontFamily: '"Golos Text Variable", "Segoe UI", sans-serif'
+    fontSize: "0.875rem"
+    fontWeight: 450
+    lineHeight: 1.4
 rounded:
-  control: "7px"
-  navigation: "6px"
+  selected: "5px"
+  control: "6px"
+  field: "7px"
   inset: "8px"
-  feedback: "9px"
-  surface: "12px"
+  compact-surface: "9px"
+  surface: "10px"
+  overlay: "12px"
 spacing:
   tight: "4px"
   control: "8px"
@@ -67,114 +77,121 @@ spacing:
   regular: "16px"
   inset: "20px"
   section: "24px"
+  panel: "25px"
   wide: "28px"
   workspace: "40px"
 components:
   button-primary:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.surface}"
+    typography: "{typography.button}"
     rounded: "{rounded.control}"
     padding: "10px 16px"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
+    typography: "{typography.button}"
     rounded: "{rounded.control}"
     padding: "10px 16px"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "#50594c"
+    typography: "{typography.button}"
     rounded: "{rounded.control}"
     padding: "8px 10px"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.field}"
     padding: "11px 12px"
   panel:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.surface}"
   navigation-item:
-    textColor: "#bac2b2"
-    rounded: "{rounded.navigation}"
-    padding: "11px 13px"
+    textColor: "{colors.sidebar-text}"
+    rounded: "{rounded.control}"
+    padding: "11px 14px"
   navigation-item-active:
-    backgroundColor: "#454738"
-    textColor: "#f2dfb6"
-    rounded: "{rounded.navigation}"
-    padding: "11px 13px"
+    backgroundColor: "{colors.nav-selected}"
+    textColor: "{colors.nav-selected-text}"
+    rounded: "{rounded.control}"
+    padding: "11px 14px"
   status:
     textColor: "{colors.secondary-ink}"
   segmented-control:
-    backgroundColor: "#e9ece2"
-    rounded: "{rounded.control}"
+    backgroundColor: "{colors.filter-track}"
+    rounded: "{rounded.field}"
     padding: "4px"
-  points-feature:
-    backgroundColor: "{colors.points-surface}"
-    textColor: "#eff1e6"
-    rounded: "{rounded.surface}"
-    padding: "25px 24px 0"
 ---
 
-# Design System: HIVE DORM
+# Design System: Этаж
 
 ## Overview
 
 **Creative North Star: "The Residence Operations Ledger"**
 
-HIVE DORM is a calm, compact university workspace. Its warm paper canvas, charcoal navigation and restrained gold detail organize shared facilities, responsibilities and accountable decisions. The visual identity is pinned by the user's palette, Russian interface and locally bundled Golos Text.
+Этаж is a calm university workspace with an architectural staircase mark. Warm paper, charcoal and muted gold retain the established identity; the locally bundled Golos Text gives Russian copy one consistent voice. The interface uses open rows, restrained headings and visible operational states.
 
-The shipped system is code-led: ruled rows, tabular figures, outlined white surfaces and simple facility diagrams carry the information. Illustrations and decorative stock photography are absent. Desktop density supports staff work; the same components wrap and stack for residents using phones. Feedback follows an action or a changing queue rather than creating page-load spectacle.
+White surfaces group related tasks without enclosing every record in a card. Rules, aligned numbers and short disclosures keep the workspace legible at staff density and on residents' phones. Native interface examples carry the public introduction; no raster imagery is needed. Motion explains selection, disclosure and changing information, with a restrained entrance on the public page.
 
 **Key Characteristics:**
-- Warm white canvas with a stable charcoal navigation rail.
-- Gold reserved for identity, selection and responsibility points.
-- Full thin borders, softly squared controls and compact ruled rows.
-- Cyrillic typography and tabular numerical information.
-- Explicit state labels and visible keyboard focus.
+
+- Warm paper canvas and stable charcoal navigation.
+- Muted gold staircase identity and restrained selection accents.
+- Borderless white task groups, ruled records and softly squared controls.
+- One local Cyrillic family with tabular operational figures.
+- Explicit status labels, progressive disclosure and visible keyboard focus.
 
 ## Colors
 
-Warm neutrals carry the interface; muted gold identifies the product, while green, red and brown communicate operational meaning.
+Warm neutrals carry most content; gold identifies the product, while semantic green, brown and red explain operational states. Frontmatter values are normative; names below describe their use.
 
 ### Primary
-- **Muted University Gold** (`gold`): wordmark bars, notification counts, selected navigation details and PTS emphasis. It is an accent, not the default text color on white.
+
+- **Muted University Gold** (`gold`): staircase mark, navigation counts and selected details. Primary actions remain charcoal.
 
 ### Secondary
-- **Verified Green** (`green`): positive point values and semantic success treatment, accompanied by words or signed values.
-- **Review Brown** (`warning-ink`): waiting, review and occupied states.
-- **Accountability Red** (`red`): overdue, rejected and negative point values.
+
+- **Verified Green** (`green`): success and positive point values, accompanied by labels or signed values.
+- **Review Brown** (`warning-ink`): waiting, review, occupied states and contextual notices.
+- **Accountability Red** (`red`): overdue, rejected and negative values.
 
 ### Neutral
-- **Warm Paper** (`warm-white`): workspace canvas.
-- **Charcoal** (`ink`): body text, primary buttons and desktop navigation background.
-- **Muted Ink** (`muted`) and **Olive Secondary Ink** (`secondary-ink`): supporting copy on light surfaces. The final CSS intentionally darkens this text for legibility.
-- **Paper White** (`surface`) and **Quiet Paper** (`quiet-surface`): panels and subdued table or floor rows.
-- **Ruled Border** (`border`): panel edges, column separators and structural divisions.
-- **Sidebar Sage** (`sidebar-muted`): subordinate navigation text on charcoal, using the final scoped override.
-- **Focus Ochre** (`focus`): keyboard outline.
-- **Deep Points Green** (`points-surface`): the large PTS summary surface.
+
+- **Warm Paper** (`warm-white`): workspace and public-page canvas.
+- **Charcoal** (`ink`): primary text, primary buttons and desktop navigation.
+- **Muted Ink** (`muted`) and **Olive Secondary Ink** (`secondary-ink`): supporting copy on light surfaces.
+- **Paper White** (`surface`): task groups, fields and selected filter options.
+- **Structural Rule** (`border`) and **Row Rule** (`row-rule`): column separators and internal record divisions; not a complete border on every panel.
+- **Sidebar Sage** (`sidebar-text`, `sidebar-muted`): navigation text and subordinate account information on charcoal.
+- **Selected Olive** (`nav-selected`) and **Selected Cream** (`nav-selected-text`): active navigation plane and label.
+- **Filter Track** (`filter-track`): quiet backing beneath segmented choices.
+- **Focus Ochre** (`focus`): keyboard focus outline.
 
 ### Named Rules
 
-**The Labeled State Rule.** Color is paired with an explicit status label, signed value or icon and text; a dot alone does not explain an operational state.
+**The Labeled State Rule.** Pair semantic color with an explicit status label, signed value or icon and text; a dot alone does not explain an operational state.
 
-**The Gold Accent Rule.** Keep gold for identity, selection and PTS emphasis; preserve charcoal as the primary action background.
+**The Gold Accent Rule.** Keep gold for identity, selection and responsibility emphasis; preserve charcoal as the primary action background.
 
 ## Typography
 
 **Display Font:** Golos Text Variable, with Segoe UI and sans-serif fallbacks.
+
 **Body Font:** The same locally bundled family, loaded through `@fontsource-variable/golos-text`.
 
-**Character:** A single Cyrillic-capable sans family provides compact headings, clear forms and calm operational copy. Variable weights distinguish hierarchy without introducing a separate display face.
+**Character:** One Cyrillic-capable sans family provides compact headings, readable forms and calm operational copy. Moderate variable weights establish hierarchy without a second display face.
 
 ### Hierarchy
-- **Display:** the prominent PTS numeral, using the frontmatter display role. This is a metric treatment, not a general page-title size; it becomes smaller on phones.
-- **Headline:** page headings use the headline role; the narrow mobile heading is 1.625rem with a 1.25 line-height.
-- **Title:** section headings use the title role. Dialog headings use a modest 1.25rem variant.
-- **Subheading:** local headings use the subheading role, with compact row headings commonly 0.9375rem.
-- **Body:** use the body role for normal prose; compact operational descriptions use the compact-body role. Explanatory fairness copy has an observed maximum width of 75ch.
-- **Label:** short field and information labels use the label role. The implementation also contains 0.75rem metadata, table headings and status labels; that is an observed dense treatment, not a recommended body-text size.
+
+- **Display:** the public headline uses the display role. Responsive variants range through 3.125rem and 2.5rem to 2.625rem on phones; the mobile measure changes with the composition.
+- **Headline:** the workspace page title uses the headline role, becoming 1.625rem on phones. A page has one clear title without a redundant description underneath.
+- **Title:** white task-group headings use the title role; general section headings retain a 1.125rem variant and dialogs use 1.25rem.
+- **Subheading:** local names use the subheading role, with compact row titles commonly 0.9375rem.
+- **Body:** normal prose uses body; operational descriptions use compact-body. The public introduction uses a 36ch measure and line-height (1.85); longer method explanations stay within 80ch.
+- **Label:** field labels and short supporting information use the label role. Status labels use 0.8125rem at weight 450. Smaller existing table and preview metadata is contextual, not a general body-text scale.
+- **Button:** action labels use the button role with sentence case.
 
 ### Named Rules
 
@@ -182,85 +199,81 @@ Warm neutrals carry the interface; muted gold identifies the product, while gree
 
 ## Layout
 
-A fixed 232px desktop sidebar anchors a workspace with a matching left offset. The shallow top bar is 78px tall. Main content is centered inside a 1536px maximum-width box with 40px horizontal padding in the default desktop layout. Large screens use 48px; narrower desktop layouts reduce it to 28px and then 24px.
+The desktop shell has a fixed navigation rail (216px), a matching workspace offset and a sparse utility bar (64px). Main content is centered in a maximum width (1456px), with default padding (23px 40px 56px). Very wide screens increase horizontal padding to 56px; the 1180px breakpoint reduces it to 28px. The application stylesheet loads after the base stylesheet and owns these values.
 
-The normal dashboard pairs flexible task content with a 294px support column and 24px gaps. Its support column changes to 328px on very wide screens and 260px on narrower desktops. At 1050px the main dashboard becomes one column; support modules can share a row. Summary strips use three or four equal columns and thin internal rules. Facility cards use two columns when space permits.
+Task layouts pair a flexible primary column with a smaller supporting column and gap (28px). At 1180px the gap becomes 22px; at 960px the task layouts stack. White groups use generous insets around ruled rows rather than repeating complete card borders. Typical section headers use padding (23px 25px 19px); rows and disclosures reuse this horizontal alignment. Spacing follows practical control, record and section rhythms rather than a strict ratio.
 
-At 800px the sidebar becomes a 248px drawer and the workspace loses its left offset. The mobile top bar is 66px tall; main horizontal padding becomes 22px, then 16px at 620px. At 620px summary strips become two columns and task, facility and analytics grids stack. Wide tables and the hourly heatmap retain local horizontal scrolling instead of forcing the entire page wider.
+At 800px the rail becomes a labelled drawer (248px), the workspace loses its offset, the utility bar becomes 68px and main padding becomes 22px 24px 45px. At 620px the utility bar is 65px and main padding is 20px 18px 36px. Task order follows residents' immediate needs. Data tables become labelled two-column record groups; the hourly grid fits the available width.
 
-Spacing is a practical rhythm rather than a rigid mathematical scale: 8px control gaps, 12–16px compact groups, 20–24px panel insets and section gaps, then larger workspace margins. Rows use full-width rules and generous vertical hit areas rather than card nesting for every record.
+Public surfaces use a centered container (1328px) with horizontal padding (48px). The current introduction pairs copy and a native product example; at 620px it becomes one column with 22px edges. Public feature choices become a three-column grid on phones. These are surface patterns, not a requirement for every future page.
 
 ## Elevation & Depth
 
-Most surfaces are flat: a white fill, thin complete border and the paper canvas establish depth. Shadows are reserved for a selected segmented option, modal dialogs and transient feedback. There are no hard offset shadows or decorative glows.
+Ordinary operational groups are flat: a white fill against warm paper provides separation, with no border or shadow. Internal rules separate records. The native public preview retains a thin outer border to describe the example window. Overlay elevation belongs to modal dialogs and transient feedback; segmented selection uses a white plane without a shadow.
 
 ### Shadow Vocabulary
-- **Selected option** (`0 1px 3px #353f2710`): subtle separation inside a segmented control.
+
 - **Modal** (`0 16px 80px #1e291d30`): a dialog above a dimmed backdrop.
-- **Feedback** (`0 8px 30px #1b271b20`): a toast above the workspace.
+- **Feedback** (`0 8px 30px #1b271b20`): transient toast above the workspace.
 
 ### Named Rules
 
-**The Ruled Surface Rule.** Use tonal separation and a complete thin border for ordinary panels; reserve elevation for selection and temporary overlays.
+**The Open Group Rule.** Group related operations with a white surface and internal rules; reserve shadows for temporary overlays.
 
 ## Shapes
 
-Panels and dialogs use the surface radius; buttons and fields share the control radius. Navigation is slightly squarer, inset facility cards gently rounded, and feedback uses its own intermediate radius. Borders are predominantly 1px and continuous. Status dots and avatars are circular; compact counts and facility windows use smaller corners.
+Softly squared rectangles carry the system. Buttons and navigation use the control radius; fields retain the slightly softer field radius. Main white groups use the surface radius, smaller inset and summary groups use the inset or compact-surface radius, and dialogs use the overlay radius. Circles are reserved for avatars, small status dots and compact confirmation marks.
 
-The wordmark's H is drawn with three gold CSS bars. Facility and floor diagrams derive their geometry from real zone records. Browser screenshots in `docs/screenshots` are evidence files, not shipping illustration assets.
+The brand uses three ascending solid architectural blocks, drawn as inline SVG. Preserve its staircase silhouette and gold color. Functional icons use consistent Lucide linework.
 
 ## Components
 
 ### Buttons
 
-Quiet, firm actions with a consistent rectangular silhouette.
-- **Shape:** shared control radius; the normal button has a 42px minimum height, 0.875rem text, weight 500 and 8px icon gap.
-- **Primary:** charcoal with white text, using the frontmatter padding; hover changes to a lighter charcoal.
-- **Secondary:** white with charcoal text and a thin olive-gray border; hover adds a pale paper tint.
-- **Ghost:** transparent with subdued ink and tighter padding; hover adds a pale fill.
-- **Focus / active / disabled:** a visible 2px ochre outline with 4px offset, a 1px downward active movement, and reduced opacity with an unavailable cursor. Controls inherit the 160ms color and background feedback.
+Compact actions with restrained feedback. Primary buttons use charcoal and white; secondary buttons use white, charcoal and a thin neutral border; ghost buttons use a transparent surface and quiet text. Default padding is 10px 16px, with minimum height (42px) and the control radius. Ghost actions use padding (8px 10px). Public and sign-in actions can grow to 48px.
 
-### Status labels
+Hover shifts the surface tone. The reusable React action also lifts by 1px and compresses to scale 0.98 on tap. Keyboard focus uses the focus color with an outline (2px) and offset (4px). Disabled actions fade to opacity 0.48 and use the disabled cursor.
 
-Small operational text with a five-pixel dot. Available and unknown states use readable muted ink; overdue and rejected use red; waiting, review and occupied use brown. Color does not replace the label. Status labels are not pill-shaped action buttons.
+### Chips
+
+Operational status is text with a supporting dot, without a pill container. Use the semantic state label from the application and retain its words when the dot changes color. Passive status has no hover or click behavior.
 
 ### Cards / Containers
 
-White panels with complete thin borders, the surface radius and no resting shadow. Common headings use 24px horizontal insets, with 21px top and 18px bottom padding. Ruled record lists continue within the same panel rather than introducing a new card for each row.
+Task groups are borderless white surfaces with the surface radius. Section headers align to inset content and internal rules separate records. Avoid introducing a new card for every row. The public example is a distinct bordered window with a charcoal toolbar; keep its illustrative nature visible.
 
 ### Inputs / Fields
 
-White fields use a thin olive-gray border, shared control radius, 44px minimum height and the frontmatter padding. Hover darkens the border; keyboard focus uses the shared ochre outline. Dialog fields use 0.875rem text. Labels sit above the field and help text below it; errors appear in a visible alert. Disabled controls receive a muted paper fill. Textareas resize vertically with a 96px minimum height.
+White fields have a thin neutral stroke, field radius, padding (11px 12px) and minimum height (44px). Their border darkens on hover; keyboard focus uses the shared outline. Fields have visible labels, quiet help and a subdued disabled surface. Textareas resize vertically and start at 96px. Sign-in fields use 48px height and body-size text.
 
 ### Navigation
 
-The charcoal rail uses compact 0.875rem links, line icons, a 44px minimum row height and a shared navigation radius. Hover adds a darker tonal surface; the active route gains a muted olive background with pale gold text and icon accents. Gold unread counts remain distinct. On mobile the closed drawer is inert; the open drawer traps focus, supports Escape, dims the page and returns focus to the menu control.
+The dark rail uses compact icon-and-text links with minimum height (44px), control radius and padding (11px 14px). Active navigation puts selected cream text above a selected olive plane; this plane moves between destinations in 180ms. Hover uses a slightly lighter charcoal. On mobile, the rail becomes a modal drawer with close control, focus containment, Escape dismissal and focus return.
 
-### Segmented controls
+### Segmented choices and disclosures
 
-A pale olive track surrounds slightly squarer transparent options. The selected option becomes white with a minimal selected-option shadow and darker text. Short text labels remain legible; selection does not rely on the shadow alone.
+Segmented choices sit on the filter track with a white selected plane and no selection shadow. The current option remains legible even when no animated indicator is present. Secondary records and explanations use a full-width disclosure row with a bottom rule and explicit expanded state. Its body animates height and opacity (180ms); keep the next useful action visible.
 
-### PTS summary
+### Data records and changing values
 
-A deep green surface contrasts with paper panels. A large tabular points numeral, restrained gold details, explanatory copy and ruled links give balances enough emphasis without changing the general typography or introducing decorative imagery.
-
-### Motion and feedback
-
-CSS hover and input transitions take 160ms; the mobile drawer moves over 200ms with ease. Queue rows use Motion position continuity, and toasts enter and leave through opacity and a short vertical offset. The application uses `MotionConfig reducedMotion="user"`; the CSS reduced-motion query also shortens animations and transitions to 0.01ms. There is no page-load choreography.
+Desktop tables use tabular figures, a quiet header and ruled rows. Phone rows expose their field labels in a two-column record group. Balances animate from their previous value over 450ms rather than counting up on every mount. Route changes use a short opacity/position transition (140ms). Respect the application's user reduced-motion setting and the CSS reduced-motion override.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** retain the pinned warm paper, charcoal and muted gold identity.
-- **Do** use the locally bundled Golos Text family for Cyrillic copy and tabular figures for numerical information.
+
+- **Do** retain warm paper, charcoal, muted gold and the staircase identity.
+- **Do** use local Golos Text for Russian copy and tabular figures for numerical information.
+- **Do** group related tasks in open white surfaces with ruled records.
 - **Do** pair semantic colors with explicit labels and preserve visible keyboard focus.
-- **Do** use full thin panel borders and ruled rows to organize dense operational information.
-- **Do** stack task layouts and confine wide-data scrolling to the relevant table or heatmap.
-- **Do** respect reduced-motion preferences and keep feedback attached to an action or changing state.
+- **Do** keep primary actions visible and put secondary history or explanation behind disclosures.
+- **Do** adapt records, task order and controls to phone widths and respect reduced motion.
 
 ### Don't:
-- **Don't** use gold as the default small text color on white or as the background for every primary action.
-- **Don't** replace operational data with decorative photography, gradients or marketing hero compositions.
-- **Don't** propagate tiny metadata styling into normal body copy.
-- **Don't** give every ordinary panel an overlay shadow.
+
+- **Don't** give every record its own card or every ordinary group an overlay shadow.
+- **Don't** use gold as the default small text color on white or for every primary action.
+- **Don't** replace the established Cyrillic family or staircase silhouette with a generic brand treatment.
+- **Don't** extend preview-only small metadata into normal operational copy.
 - **Don't** communicate availability, verification or failure through color alone.
+- **Don't** add stock imagery to the current native-interface visual language.

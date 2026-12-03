@@ -20,6 +20,7 @@ import { ChartNoAxesCombined, Clock3 } from "lucide-react";
 import type { RecordData } from "../services/api";
 export default function Analytics() {
   const { user } = useContext(AppContext);
+  const staff = user.role !== "STUDENT";
   const [filters, setFilters] = useState({
     from: "2026-11-02",
     to: "2026-11-29",
@@ -182,41 +183,45 @@ export default function Analytics() {
                 ))}
             </select>
           </label>
-          <label>
-            Тип дежурства
-            <select
-              value={filters.duty_type}
-              onChange={(e) => update("duty_type", e.target.value)}
-            >
-              <option value="">Все типы</option>
-              {types.data?.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Статус дежурства
-            <select
-              value={filters.duty_status}
-              onChange={(e) => update("duty_status", e.target.value)}
-            >
-              <option value="">Все статусы</option>
-              {[
-                "COMPLETED",
-                "OVERDUE",
-                "ASSIGNED",
-                "IN_PROGRESS",
-                "PENDING_REVIEW",
-                "REJECTED",
-              ].map((t) => (
-                <option key={t} value={t}>
-                  {labels[t]}
-                </option>
-              ))}
-            </select>
-          </label>
+          {staff && (
+            <>
+              <label>
+                Тип дежурства
+                <select
+                  value={filters.duty_type}
+                  onChange={(e) => update("duty_type", e.target.value)}
+                >
+                  <option value="">Все типы</option>
+                  {types.data?.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Статус дежурства
+                <select
+                  value={filters.duty_status}
+                  onChange={(e) => update("duty_status", e.target.value)}
+                >
+                  <option value="">Все статусы</option>
+                  {[
+                    "COMPLETED",
+                    "OVERDUE",
+                    "ASSIGNED",
+                    "IN_PROGRESS",
+                    "PENDING_REVIEW",
+                    "REJECTED",
+                  ].map((t) => (
+                    <option key={t} value={t}>
+                      {labels[t]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
         </div>
       </Expandable>
       <DataState loading={report.loading} error={report.error}>
@@ -411,63 +416,79 @@ export default function Analytics() {
                       по истории, а не прогноз фактической очереди.
                     </p>
                   </Section>
-                  <Section title="Нагрузка и просрочки по этажам">
-                    <Table
-                      rows={a.by_floor}
-                      keyField="floor"
-                      columns={[
-                        { key: "name", label: "Этаж" },
-                        { key: "assigned", label: "Назначено" },
-                        { key: "per_student", label: "На жителя" },
-                        { key: "overdue", label: "Просрочено" },
-                      ]}
-                    />
-                  </Section>
-                  <Section title="Текущее распределение PTS">
-                    <SimpleChart data={a.points_distribution} name="Жителей" />
-                  </Section>
+                  {staff && (
+                    <>
+                      <Section title="Нагрузка и просрочки по этажам">
+                        <Table
+                          rows={a.by_floor}
+                          keyField="floor"
+                          columns={[
+                            { key: "name", label: "Этаж" },
+                            { key: "assigned", label: "Назначено" },
+                            { key: "per_student", label: "На жителя" },
+                            { key: "overdue", label: "Просрочено" },
+                          ]}
+                        />
+                      </Section>
+                      <Section title="Текущее распределение PTS">
+                        <SimpleChart
+                          data={a.points_distribution}
+                          name="Жителей"
+                        />
+                      </Section>
+                    </>
+                  )}
                 </div>
-                <Section title="Справедливость назначений" className="mt">
-                  <div
-                    className={`fairness-note ${a.fairness.imbalance ? "imbalance" : ""}`}
-                  >
-                    <ChartNoAxesCombined size={25} />
-                    <div>
-                      <h3>В среднем {a.fairness.mean} дежурства на жителя</h3>
-                      <p>{a.fairness.explanation}</p>
-                      <small>
-                        Минимум {a.fairness.minimum} · максимум{" "}
-                        {a.fairness.maximum} · стандартное отклонение{" "}
-                        {a.fairness.standard_deviation}
-                      </small>
-                    </div>
-                  </div>
-                  <details className="details-table">
-                    <summary>Распределение по студентам</summary>
-                    <Table
-                      rows={a.workloads}
-                      keyField="student_id"
-                      columns={[
-                        { key: "student_id", label: "Студент" },
-                        { key: "floor", label: "Этаж" },
-                        { key: "assigned", label: "Назначено" },
-                        { key: "completed", label: "Выполнено" },
-                        { key: "overdue", label: "Просрочено" },
-                      ]}
-                    />
-                  </details>
-                </Section>
-                <Section title="Текущий приоритет переселения" className="mt">
-                  <Table
-                    rows={a.ranking.slice(0, 10)}
-                    keyField="student_id"
-                    columns={[
-                      { key: "position", label: "Позиция" },
-                      { key: "student_id", label: "Студент" },
-                      { key: "points", label: "PTS" },
-                    ]}
-                  />
-                </Section>
+                {staff && (
+                  <>
+                    <Section title="Справедливость назначений" className="mt">
+                      <div
+                        className={`fairness-note ${a.fairness.imbalance ? "imbalance" : ""}`}
+                      >
+                        <ChartNoAxesCombined size={25} />
+                        <div>
+                          <h3>
+                            В среднем {a.fairness.mean} дежурства на жителя
+                          </h3>
+                          <p>{a.fairness.explanation}</p>
+                          <small>
+                            Минимум {a.fairness.minimum} · максимум{" "}
+                            {a.fairness.maximum} · стандартное отклонение{" "}
+                            {a.fairness.standard_deviation}
+                          </small>
+                        </div>
+                      </div>
+                      <details className="details-table">
+                        <summary>Распределение по студентам</summary>
+                        <Table
+                          rows={a.workloads}
+                          keyField="student_id"
+                          columns={[
+                            { key: "student_id", label: "Студент" },
+                            { key: "floor", label: "Этаж" },
+                            { key: "assigned", label: "Назначено" },
+                            { key: "completed", label: "Выполнено" },
+                            { key: "overdue", label: "Просрочено" },
+                          ]}
+                        />
+                      </details>
+                    </Section>
+                    <Section
+                      title="Текущий приоритет переселения"
+                      className="mt"
+                    >
+                      <Table
+                        rows={a.ranking.slice(0, 10)}
+                        keyField="student_id"
+                        columns={[
+                          { key: "position", label: "Позиция" },
+                          { key: "student_id", label: "Студент" },
+                          { key: "points", label: "PTS" },
+                        ]}
+                      />
+                    </Section>
+                  </>
+                )}
               </Expandable>
             </div>
             {filters.source === "application" && (

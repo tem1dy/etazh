@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 test.describe.configure({ mode: "serial" });
-const shots = "docs/screenshots";
+const shots = "docs/screenshots/etazh";
 mkdirSync(shots, { recursive: true });
 async function login(page: Page, username: string) {
   await page.goto("/login");
@@ -13,8 +13,8 @@ async function login(page: Page, username: string) {
 }
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
-  await page.locator(".toast").waitFor({state:"detached",timeout:6000});
-  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.locator(".toast").waitFor({ state: "detached", timeout: 6000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `${shots}/${name}.png`,
     fullPage: true,
@@ -39,14 +39,10 @@ test("student: dashboard, queue, reservation, duty submission and relocation app
   await page.goto("/login");
   await shot(page, "login-desktop");
   await login(page, "S002");
-  await expect(
-    page.getByRole("heading", { name: "Хорошего дня, S002" }),
-  ).toBeVisible();
-  await expect(page.locator(".facility-preview")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "Сегодня" })).toBeVisible();
+  await expect(page.locator(".dashboard-zone-list>a")).toHaveCount(2);
   await shot(page, "student-desktop");
-  await page
-    .getByRole("link", { name: "Кухни и душевые", exact: true })
-    .click();
+  await page.getByRole("link", { name: "Пространства", exact: true }).click();
   const kitchen = page
     .locator(".zone-card")
     .filter({ has: page.getByRole("heading", { name: "Кухня", exact: true }) })
@@ -72,6 +68,7 @@ test("student: dashboard, queue, reservation, duty submission and relocation app
     .getByRole("button", { name: "Сохранить", exact: true })
     .click();
   await expect(page.locator("dialog")).not.toBeVisible();
+  await page.getByRole("button", { name: /Записи по времени/ }).click();
   await expect(page.locator(".reservation-list")).toBeVisible();
   await page
     .locator(".reservation-list")
@@ -118,9 +115,7 @@ test("commandant: approve student work, confirm occupancy and review relocation"
   await expect(
     page.getByRole("heading", { name: "Все работы проверены" }),
   ).toBeVisible();
-  await page
-    .getByRole("link", { name: "Кухни и душевые", exact: true })
-    .click();
+  await page.getByRole("link", { name: "Пространства", exact: true }).click();
   const kitchen = page
     .locator(".zone-card")
     .filter({ has: page.getByRole("heading", { name: "Кухня", exact: true }) })
@@ -146,13 +141,13 @@ test("commandant: approve student work, confirm occupancy and review relocation"
     page.locator(".application-list").getByText("Одобрена", { exact: true }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Аналитика", exact: true }).click();
-  await expect(page.locator(".stat").first()).toContainText("776");
+  await expect(page.locator(".attendance-total")).toContainText("776");
   await expect(page.locator(".heatmap-row")).toHaveCount(7);
   await shot(page, "analytics-desktop");
   await page
     .getByRole("combobox", { name: "Тип зоны", exact: true })
     .selectOption("kitchen");
-  await expect(page.locator(".stat").first()).toContainText("427");
+  await expect(page.locator(".attendance-total")).toContainText("427");
 });
 test("student: live queue confirmation, session start and finish persist", async ({
   page,
@@ -161,7 +156,7 @@ test("student: live queue confirmation, session start and finish persist", async
   await page.goto("/queues/kitchen_1");
   await page.getByRole("button", { name: "Встать в очередь" }).click();
   await expect(
-    page.locator(".my-queue").getByText("Ваша очередь", { exact: true }),
+    page.locator(".my-queue").getByText("Моя очередь", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Я готов", exact: true }).click();
   await page.getByRole("button", { name: "Начать сеанс" }).click();
@@ -170,10 +165,8 @@ test("student: live queue confirmation, session start and finish persist", async
   ).toBeVisible();
   await shot(page, "queue-session");
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: "Завершить сеанс" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Завершить сеанс" }).click();
+  await expect(page.getByRole("button", { name: "Освободить" })).toBeVisible();
+  await page.getByRole("button", { name: "Освободить" }).click();
   await expect(
     page.getByRole("button", { name: "Встать в очередь" }),
   ).toBeVisible();
@@ -240,12 +233,14 @@ test("all required authenticated routes render without runtime, network or conso
       "/ranking",
       "/relocation",
       "/notifications",
+      "/analytics",
       "/profile",
     ],
     S001: [
       "/floor",
       "/floor/residents",
       "/floor/chores",
+      "/floor/reviews",
       "/floor/queues",
       "/floor/analytics",
     ],
@@ -292,6 +287,31 @@ test("all required authenticated routes render without runtime, network or conso
       await expect(page.locator("h1")).toBeVisible();
       await expect(page.locator(".skeleton")).toHaveCount(0);
       await expect(page.locator("main .error")).toHaveCount(0);
+      if (user === "S002" && path === "/analytics") {
+        await expect(page.locator(".attendance-total")).toHaveText("776");
+        await page
+          .getByRole("button", { name: "Подробная статистика", exact: true })
+          .click();
+        await expect(
+          page.getByRole("heading", {
+            name: "Динамика посещений",
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("heading", {
+            name: "Справедливость назначений",
+            exact: true,
+          }),
+        ).toHaveCount(0);
+      }
+
+      await expect(page.locator("body")).not.toContainText("HIVE DORM");
+      await expect(page.locator("body")).not.toContainText("Кампус /");
+      await shot(
+        page,
+        `audit-${user}-${path.split("/").filter(Boolean).join("-")}`,
+      );
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -306,10 +326,10 @@ test("responsive dashboard and navigation at 1440, 1024, 768, 390 and 320; reduc
   page,
 }) => {
   await login(page, "S002");
-  for (const width of [1440, 1024, 768, 390, 320]) {
+  for (const width of [1920, 1440, 1280, 1024, 768, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/dashboard");
-    await expect(page.locator(".facility-preview")).toHaveCount(2);
+    await expect(page.locator(".dashboard-zone-list>a")).toHaveCount(2);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -329,4 +349,356 @@ test("responsive dashboard and navigation at 1440, 1024, 768, 390 and 320; reduc
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe(
     "BODY",
   );
+});
+
+test("public landing, live feature preview and entry work at all requested widths", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  for (const width of [360, 390, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: /Общежитие/ }),
+    ).toBeVisible();
+    await expect(page.locator(".brand").first()).toHaveText("Этаж");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await shot(page, `landing-${width}`);
+  }
+  await page.getByRole("tab", { name: "Дежурства", exact: true }).click();
+  await expect(page.locator(".preview-task")).toContainText("На проверке");
+  await page.getByRole("tab", { name: "Аналитика", exact: true }).click();
+  await expect(page.locator(".preview-analytics")).toContainText(
+    "Выберите время потише",
+  );
+  await page.getByRole("link", { name: "Открыть кабинет" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Войти в Этаж" }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test("floor representative approves a resident duty; commandant inspects and corrects the decision", async ({
+  browser,
+}) => {
+  const creator = await browser.newContext();
+  await creator.request.post("/api/auth/login", {
+    data: { username: "commandant", password: "HiveDemo!2026" },
+  });
+  const config = await (await creator.request.get("/api/points/me")).json();
+  const award = config.rules.find(
+    (r: any) => r.id === "ON_TIME_DUTY_COMPLETION",
+  ).amount;
+  const response = await creator.request.post("/api/chores", {
+    data: {
+      student_id: "S003",
+      type_id: "type-1",
+      floor_id: 1,
+      description: "Проверка работы старостой своего этажа",
+      due_at: new Date(Date.now() + 3600000).toISOString(),
+      classification: "MANDATORY",
+    },
+  });
+  expect(response.status()).toBe(201);
+  const studentContext = await browser.newContext(),
+    student = await studentContext.newPage();
+  await login(student, "S003");
+  const before = (
+    await (await studentContext.request.get("/api/points/me")).json()
+  ).points;
+  await student.goto("/chores");
+  await student
+    .locator(".chore-row")
+    .filter({ hasText: "Проверка работы старостой своего этажа" })
+    .getByRole("button", { name: "Отправить отчёт" })
+    .click();
+  await student
+    .getByLabel("Что выполнено")
+    .fill("Рабочие поверхности очищены, пол вымыт.");
+  await student
+    .locator("dialog")
+    .getByRole("button", { name: "Отправить на проверку" })
+    .click();
+  await expect(student.locator("dialog")).not.toBeVisible();
+  const repContext = await browser.newContext(),
+    rep = await repContext.newPage();
+  await login(rep, "S001");
+  await rep.goto("/floor/reviews");
+  await rep
+    .locator(".chore-row")
+    .filter({ hasText: "Проверка работы старостой своего этажа" })
+    .getByRole("button", { name: "Принять работу" })
+    .click();
+  await expect(
+    rep.getByRole("heading", { name: "Все работы проверены" }),
+  ).toBeVisible();
+  await rep.getByRole("button", { name: "Показать решения" }).click();
+  await expect(rep.locator(".review-history")).toContainText("Староста этажа");
+  expect(
+    (await (await studentContext.request.get("/api/points/me")).json()).points,
+  ).toBe(before + award);
+  await shot(rep, "representative-approval");
+  const command = await creator.newPage();
+  await command.goto("/commandant/reviews");
+  await command.getByRole("button", { name: "Показать решения" }).click();
+  const decision = command
+    .locator(".review-history>div")
+    .filter({ hasText: "S003" })
+    .filter({ hasText: "Староста этажа" });
+  await decision
+    .getByRole("button", { name: "Исправить", exact: true })
+    .click();
+  await fillReason(
+    command,
+    "Работа принята ошибочно, требуется дополнительная уборка.",
+  );
+  await expect(command.locator(".review-history")).toContainText("Отменено");
+  expect(
+    (await (await studentContext.request.get("/api/points/me")).json()).points,
+  ).toBe(before);
+  await Promise.all([
+    creator.close(),
+    studentContext.close(),
+    repContext.close(),
+  ]);
+});
+test("urgent restroom search finds an alternative, records use without PTS and requests private assistance", async ({
+  browser,
+}) => {
+  const manager = await browser.newContext();
+  await manager.request.post("/api/auth/login", {
+    data: { username: "commandant", password: "HiveDemo!2026" },
+  });
+  for (const [zone, occupants] of [
+    ["restroom_1", 1],
+    ["restroom_2", 0],
+  ] as const)
+    expect(
+      (
+        await manager.request.post(`/api/zones/${zone}/observe`, {
+          data: {
+            state: "AVAILABLE",
+            occupants,
+            reason: "Состояние помещения проверено сотрудником",
+          },
+        })
+      ).status(),
+    ).toBe(200);
+  const context = await browser.newContext(),
+    page = await context.newPage();
+  await login(page, "S002");
+  const before = (await (await context.request.get("/api/points/me")).json())
+    .points;
+  await page.getByRole("button", { name: "Найти свободный туалет" }).click();
+  await expect(page.locator(".restroom-result").first()).toContainText(
+    "2 этаж",
+  );
+  await page
+    .locator(".restroom-result")
+    .first()
+    .getByRole("button", { name: "Занять место" })
+    .click();
+  await expect(
+    page
+      .locator(".restroom-results")
+      .getByRole("button", { name: "Освободить" }),
+  ).toBeVisible();
+  expect(
+    (await (await context.request.get("/api/points/me")).json()).points,
+  ).toBe(before);
+  await page
+    .locator(".restroom-results")
+    .getByRole("button", { name: "Освободить" })
+    .click();
+  expect(
+    (
+      await manager.request.post("/api/zones/restroom_2/observe", {
+        data: {
+          state: "UNKNOWN",
+          occupants: 0,
+          reason: "Текущая занятость не подтверждена",
+        },
+      })
+    ).status(),
+  ).toBe(200);
+  await page.getByRole("button", { name: "Обновить поиск" }).click();
+  await expect(
+    page.getByText("Свободные места не подтверждены", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Попросить помощь" }).click();
+  await expect(
+    page.getByRole("button", { name: "Помощь запрошена" }),
+  ).toBeDisabled();
+  await shot(page, "restroom-search");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot(page, "restroom-mobile");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  const staff = await manager.newPage();
+  await staff.goto("/commandant");
+  await expect(staff.locator(".action-list")).toContainText("S002");
+  await staff.getByRole("button", { name: "Обработано", exact: true }).click();
+  await expect(staff.locator(".action-list")).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/queues?type=restroom");
+  await expect(
+    page.getByRole("button", { name: /Записаться по времени/ }),
+  ).toHaveCount(0);
+  await context.close();
+  await manager.close();
+});
+test("analytics uses floor and weekday filters, explicit averages and honest missing restroom data", async ({
+  page,
+}) => {
+  await login(page, "commandant");
+  await page.goto("/commandant/analytics");
+  await expect(page.locator(".attendance-total")).toContainText("776");
+  await page
+    .getByRole("combobox", { name: "Этаж", exact: true })
+    .selectOption("2");
+  await page
+    .getByRole("combobox", { name: "Тип зоны", exact: true })
+    .selectOption("kitchen");
+  await page
+    .getByRole("combobox", { name: "День недели", exact: true })
+    .selectOption("0");
+  await page
+    .getByRole("combobox", { name: "Расчёт", exact: true })
+    .selectOption("average");
+  await expect(page.locator(".attendance-summary")).toContainText(
+    "Среднее за 4",
+  );
+  await shot(page, "analytics-filtered");
+  await page
+    .getByRole("combobox", { name: "Тип зоны", exact: true })
+    .selectOption("restroom");
+  await expect(
+    page.getByRole("heading", {
+      name: "В исходном наборе нет посещений туалетов",
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Источник", exact: true })
+    .selectOption("application");
+  await page
+    .getByRole("combobox", { name: "День недели", exact: true })
+    .selectOption("");
+  await expect(page.locator(".attendance-total")).toContainText("1");
+});
+test("all workspaces remain usable on mobile and meaningful animation settles without hidden content", async ({
+  browser,
+}) => {
+  const paths: Record<string, string[]> = {
+    S002: [
+      "/dashboard",
+      "/queues",
+      "/queues/kitchen_1",
+      "/chores",
+      "/ranking",
+      "/relocation",
+      "/profile",
+      "/notifications",
+      "/analytics",
+    ],
+    S001: [
+      "/floor",
+      "/floor/residents",
+      "/floor/reviews",
+      "/floor/chores",
+      "/floor/queues",
+      "/floor/analytics",
+    ],
+    commandant: [
+      "/commandant",
+      "/commandant/students",
+      "/commandant/chores",
+      "/commandant/reviews",
+      "/commandant/violations",
+      "/commandant/queues",
+      "/commandant/analytics",
+      "/commandant/relocation",
+    ],
+    admin: [
+      "/admin",
+      "/admin/users",
+      "/admin/dormitories",
+      "/admin/settings",
+      "/admin/analytics",
+      "/admin/audit",
+    ],
+  };
+  for (const [user, routes] of Object.entries(paths)) {
+    const context = await browser.newContext(),
+      page = await context.newPage();
+    await login(page, user);
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const path of routes) {
+      await page.goto(path);
+      await expect(page.locator(".skeleton")).toHaveCount(0);
+      await expect(page.locator("h1")).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        `${user} ${path}`,
+      ).toBe(true);
+      await expect(page.locator("main .error")).toHaveCount(0);
+      if (user === "S002" && path === "/analytics") {
+        await expect(page.locator(".attendance-total")).toHaveText("776");
+        await page
+          .getByRole("button", { name: "Подробная статистика", exact: true })
+          .click();
+        await expect(
+          page.getByRole("heading", {
+            name: "Динамика посещений",
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("heading", {
+            name: "Справедливость назначений",
+            exact: true,
+          }),
+        ).toHaveCount(0);
+      }
+
+      await shot(
+        page,
+        `mobile-${user}-${path.split("/").filter(Boolean).join("-")}`,
+      );
+    }
+    if (user === "commandant") {
+      await page.goto("/commandant/students");
+      await expect(page.locator("tbody tr")).toHaveCount(20);
+      for (let index = 0; index < 3; index++) {
+        await page
+          .getByRole("navigation", { name: "Страницы таблицы" })
+          .getByRole("button", { name: "Далее", exact: true })
+          .click();
+      }
+      await expect(page.locator("tbody tr")).toHaveCount(12);
+      await expect(page.locator("tbody")).toContainText("S072");
+      await shot(page, "mobile-commandant-residents-last-page");
+      await page
+        .getByRole("textbox", { name: "Поиск по ID или комнате" })
+        .fill("S001");
+      await expect(page.locator("tbody tr")).toHaveCount(1);
+      await expect(page.locator("tbody")).toContainText("S001");
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page
+      .getByRole("button", { name: "Открыть меню", exact: true })
+      .click();
+    await expect(page.locator(".sidebar")).toHaveClass(/open/);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".sidebar")).not.toHaveClass(/open/);
+    await context.close();
+  }
 });

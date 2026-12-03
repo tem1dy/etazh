@@ -47,3 +47,13 @@ The extracted files were compared directly to their entries in the provided ZIP.
 | access_logs.csv | `cf6d7cc9071a1a50d6ad3e91256c2590cf306d30125736ab4ff9867ff2242eb6` |
 | chores_schedule.csv | `60f2e9a2bec48d7b3f3f78fb373dde643ceeec51ef3d4211e90d28c96ad5b635` |
 | README.txt | `90837eb12a1a70cd110197cb7450619a6b29dcd6b519732653210492946a1204` |
+
+## Additive redesign migrations
+
+`004_restrooms_and_reviews.sql` rebuilds the constrained `zones.type` table with kitchen/shower/restroom while copying every original zone and retaining references. Foreign keys are temporarily disabled outside BEGIN only for this SQLite table rebuild, checked before commit, and re-enabled in finally. One application-source UNKNOWN restroom with configurable initial capacity 1 is created per existing floor. Fresh seed and administrator-created floors also receive restroom zones; this configuration is not imported historical inventory.
+
+The migration adds `chores.approved_role`, `duty_reviews` (actor/role, duty/student/floor, decision, reason, ledger reference and timestamp), and `assistance_requests` (private student/floor, OPEN/RESOLVED and resolution metadata). An index permits one OPEN assistance request per resident. Existing accountable application approvals are carried into review history; their former authority was commandant-only. Imported historical completions still have no invented reviewer or approval time.
+
+`005_etazh_branding.sql` replaces the prior product name in notification text. The database filename and session cookie remain compatible with existing installations.
+
+Before migration the working database was copied through SQLite's backup API to `data/backups/before-etazh-2026-12-03.sqlite`. `DATA_PRESERVATION.json` compares all pre-existing operational/source fields and records no changed users, students, access logs, duties, point rows, rules, rooms, floors or dormitories. The original source zone IDs remain present and `PRAGMA foreign_key_check` returns no rows. Backups and runtime database files are excluded from Git.
